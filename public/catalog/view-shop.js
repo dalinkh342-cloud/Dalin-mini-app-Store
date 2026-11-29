@@ -17,7 +17,25 @@ function productImage(p) {
   image.onerror = () => image.replaceWith(element('span', p.name[0], 'shop-logo'));
   return image;
 }
-let query = '', selected = 'all';
+const platformOptions = [
+  ['telegramUrl','platformTelegram','platformOpenTelegram'],
+  ['androidUrl','platformAndroid','platformInstall'],
+  ['webUrl','platformWeb','platformOpenWeb']
+];
+function platformActions(p) {
+  const group = element('div', undefined, 'platform-actions');
+  for (const [key, label, action] of platformOptions) {
+    if (p[key]) group.append(button(action, () => {
+      const url = new URL(p[key]);
+      if (url.protocol !== 'https:') return;
+      if (key === 'telegramUrl' && url.hostname === 't.me' && tg?.openTelegramLink) tg.openTelegramLink(url.href);
+      else if (tg?.openLink) tg.openLink(url.href);
+      else location.assign(url.href);
+    }));
+  }
+  return group;
+}
+let query = '', selected = 'all', platform = 'all';
 const categoryName = key => {
   const category = marketCategories.find(c => c[0] === key) || marketCategories.at(-1);
   return category[state.lang === 'en' ? 2 : 1];
@@ -37,7 +55,13 @@ function shopPage(body) {
     const option = element('option', label); option.value = key; select.append(option);
   }
   select.value = selected; filter.append(select);
-  const controls = element('div', undefined, 'market-controls'); controls.append(search, filter);
+  const platformFilter = element('label', t('platformTitle'), 'market-filter');
+  const platforms = element('select');
+  for (const [key, label] of [['all','platformAll'], ...platformOptions]) {
+    const option = element('option', t(label)); option.value = key; platforms.append(option);
+  }
+  platforms.value = platform; platformFilter.append(platforms);
+  const controls = element('div', undefined, 'market-controls platform-controls'); controls.append(search, filter, platformFilter);
   const heading = element('h2', t('catalogTitle'), 'shop-section-title');
   const count = element('span', undefined, 'market-count'); count.setAttribute('aria-live', 'polite');
   const title = element('div', undefined, 'market-heading'); title.append(heading, count);
@@ -46,6 +70,7 @@ function shopPage(body) {
     const needle = query.trim().toLocaleLowerCase();
     const products = state.session.products.filter(p =>
       (selected === 'all' || (p.category || 'other') === selected) &&
+      (platform === 'all' || Boolean(p[platform])) &&
       [p.name, p.id, p.km, p.en, categoryName(p.category)].some(s => String(s || '').toLocaleLowerCase().includes(needle)));
     count.textContent = String(products.length);
     grid.replaceChildren();
@@ -55,14 +80,17 @@ function shopPage(body) {
       card.dataset.product = product.id;
       const details = element('div', undefined, 'shop-product-copy');
       details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted'));
+      const tags = platformOptions.filter(([key]) => product[key]).map(([,label]) => t(label));
+      if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
       if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
       const actions = element('div', undefined, 'market-card-actions');
-      actions.append(button('details', () => productDetail(product)), button('marketOpen', gotoBot(product), true));
+      actions.append(button('details', () => productDetail(product)), button('marketOpen', () => platformOptions.some(([key]) => product[key]) ? productDetail(product) : gotoBot(product)(), true));
       card.append(productImage(product), details, actions); grid.append(card);
     }
   }
   search.addEventListener('input', () => { query = search.value; draw(); });
   select.addEventListener('change', () => { selected = select.value; draw(); });
+  platforms.addEventListener('change', () => { platform = platforms.value; draw(); });
   const buttons = element('div', undefined, 'shop-actions shop-help-actions');
   buttons.append(button('requests', gotoBot()), button('contact', openSales));
   body.append(controls, title, grid, element('p', t('marketOpenHint'), 'shop-muted'), buttons); draw();
@@ -74,6 +102,8 @@ function productDetail(p) {
   description.append(element('h3', p.name), element('p', categoryName(p.category), 'market-category'), element('p', p[state.lang], 'shop-muted'));
   heading.append(productImage(p), description);
   panel.append(heading);
+  const links = platformActions(p);
+  if (links.childElementCount) panel.append(element('h3', t('platformTitle'), 'shop-section-title'), links);
   if (p.stars && !p.promotionEnds) panel.append(element('p', p.stars + ' ' + t('stars'), 'shop-money'));
   if (p.promotionEnds) panel.append(element('div',
     t('sale') + ' · ' + p.regularStars + ' → ' + p.stars + ' Stars\n' + dateFormat(p.promotionEnds), 'shop-promo'));
@@ -106,4 +136,4 @@ function invoiceForm(p, company = '') {
   });
   panel.append(form);
 }
-export { shopPage, productDetail, invoiceForm };
+export { shopPage, productDetail, invoiceForm, platformActions };

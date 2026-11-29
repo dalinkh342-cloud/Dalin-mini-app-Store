@@ -60,6 +60,10 @@ function editProduct(p) {
   }
   category.value = p?.category || 'other';
   categoryLabel.append(category); form.append(categoryLabel);
+  form.append(element('h3', t('platformTitle')), element('p', t('platformHelp'), 'shop-muted'),
+    field('platformTelegramUrl', 'telegramUrl', { type:'url', maxLength:700, value:p?.telegramUrl }),
+    field('platformAndroidUrl', 'androidUrl', { type:'url', maxLength:700, value:p?.androidUrl }),
+    field('platformWebUrl', 'webUrl', { type:'url', maxLength:700, value:p?.webUrl }));
   const prices = element('div', undefined, 'shop-form-grid');
   prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars }),
     field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));

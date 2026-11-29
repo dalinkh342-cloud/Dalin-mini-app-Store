@@ -67,6 +67,9 @@ function myAppsPage(body, rows) {
     if (row.activatedAt) card.append(element('p', t('activatedDate') + ': ' + dateFormat(row.activatedAt), 'shop-muted'));
     if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
     const options = element('div', undefined, 'shop-actions');
+    if (row.app && ['date_unknown','subscription_current'].includes(row.status) && ['telegramUrl','androidUrl','webUrl'].some(key=>row.app[key])) {
+      options.append(button('marketOpen', async () => (await import('./view-shop.js')).productDetail(row.app), true));
+    }
     if (row.appUrl) options.append(button('subscriptionAppLink', () => openAppLink(row.appUrl), true));
     else if (['date_unknown','subscription_current'].includes(row.status)) card.append(element('p', t('subscriptionNoLink'), 'shop-muted'));
     if (row.app?.stars && ['date_unknown', 'subscription_current', 'subscription_expired'].includes(row.status)) {

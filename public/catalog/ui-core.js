@@ -5,6 +5,19 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  platformTitle: ['ប្រភេទប្រព័ន្ធ', 'Platforms'],
+  platformAll: ['គ្រប់ប្រព័ន្ធ', 'All platforms'],
+  platformTelegram: ['Telegram', 'Telegram'],
+  platformAndroid: ['Android', 'Android'],
+  platformWeb: ['Web', 'Web'],
+  platformTelegramUrl: ['តំណសាធារណៈ Telegram', 'Public Telegram link'],
+  platformAndroidUrl: ['តំណ Google Play Store', 'Google Play Store link'],
+  platformWebUrl: ['តំណកម្មវិធី Web', 'Public web app link'],
+  platformHelp: ['បញ្ចូលតំណសាធារណៈប៉ុណ្ណោះ។ កុំដាក់តំណសម្ងាត់ ឬតំណបើកសិទ្ធិអតិថិជន។', 'Use public app links only. Never enter private invitations or customer activation links.'],
+  platformOpenTelegram: ['បើក Telegram', 'Open Telegram'],
+  platformInstall: ['មើលក្នុង Google Play', 'View on Google Play'],
+  platformOpenWeb: ['បើក Web', 'Open Web'],
+  platform_link_invalid: ['សូមពិនិត្យតំណ HTTPS, t.me ឬ Google Play Store។', 'Check the HTTPS, t.me or Google Play Store link.'],
   myApps: ['កម្មវិធីរបស់ខ្ញុំ', 'My Apps'],
   myAppsDescription: ['តាមដានសិទ្ធិ និងកាលបរិច្ឆេទជាវតាមការបញ្ជាទិញរបស់អ្នក។', 'Track access and subscription dates for your Marketplace purchases.'],
   myAppsEmpty: ['មិនទាន់មានកម្មវិធីដែលបានទូទាត់', 'No paid apps yet'],
@@ -155,6 +168,7 @@ const dictionary = {
   confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
 };
 const errors = {
+  platform_link_invalid: dictionary.platform_link_invalid,
   subscription_date_invalid: dictionary.subscription_date_invalid,
   update_no_audience: dictionary.updateNoAudience,
   update_invalid: ['សូមពិនិត្យផលិតផល តំណ Telegram Channel និងប្រវែងសារ។', 'Check the products, Telegram channel link, and message length.'],
