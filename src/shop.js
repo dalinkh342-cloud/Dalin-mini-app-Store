@@ -74,7 +74,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return promo ? { amount: promo.stars, expires: promo.expires, promo: promo.id } :
       { amount: regular, expires: null, promo: null };
   };
-  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, token: config.token });
+  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, salesChat: config.salesChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
     ...platformLinks(row),
