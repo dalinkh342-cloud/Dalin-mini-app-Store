@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "notion:setup": "node --env-file-if-exists=.env src/notion-setup.js",
     "test": "node --test",
+    "backup:sqlite": "node scripts/backup-sqlite.mjs",
     "telegram:ids": "node --env-file-if-exists=.env src/telegram-ids.js"
   }
 }
