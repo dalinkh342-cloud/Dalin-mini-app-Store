@@ -1,10 +1,10 @@
-import { state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction } from './ui-core.js';
+import { state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction, pageHeading } from './ui-core.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
 function ownerPage(body, data) {
-  body.append(element('h1', t('owner')));
+  body.append(pageHeading('owner', 'ownerDescription'));
   const dashboard = element('section', undefined, 'owner-dashboard');
-  body.append(dashboard);
+
   mountOwnerDashboard(dashboard, {
     lang: state.lang, api, navigate: (page, filter) => {
       navigate(page, filter).catch(error => show(error.message));
@@ -12,12 +12,12 @@ function ownerPage(body, data) {
     },
   });
   const actions = element('div', undefined, 'shop-actions shop-owner-actions');
-  actions.append(button('add', () => editProduct(), true),
-    button('botUpdates', () => updateCenter(data.products)),
-    button('refresh', () => navigate('owner')));
-  body.append(actions, element('h2', t('products')));
+  actions.append(button('botUpdates', () => updateCenter(data.products), true),
+    button('add', () => editProduct()), button('refresh', () => navigate('owner')));
+  body.append(element('h2', t('quickActions'), 'shop-section-title'), actions, dashboard,
+    element('h2', t('products'), 'shop-section-title'));
   for (const p of data.products) {
-    const card = element('article', undefined, 'shop-row');
+    const card = element('article', undefined, 'shop-row shop-record');
     const heading = element('div', undefined, 'shop-row-heading');
     heading.append(element('h3', p.name), badge(p.status));
     card.append(heading);
@@ -31,10 +31,10 @@ function ownerPage(body, data) {
     card.append(row);
     body.append(card);
   }
-  body.append(element('h2', t('promos')), element('p', data.channel || msg('channel_unconfigured'), 'shop-muted'));
+  body.append(element('h2', t('promos'), 'shop-section-title'), element('p', data.channel || msg('channel_unconfigured'), 'shop-muted'));
   if (data.stars) body.append(button('promoAdd', () => promotionForm(data.products), true));
   for (const p of data.promotions) {
-    const card = element('article', undefined, 'shop-row');
+    const card = element('article', undefined, 'shop-row shop-record');
     const heading = element('div', undefined, 'shop-row-heading');
     heading.append(element('h3', p.name), badge(p.state));
     card.append(heading, element('p', p.stars + ' Stars · ' + dateFormat(p.expires), 'shop-muted'));

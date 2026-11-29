@@ -2,6 +2,7 @@ import { tg, t, msg, api, element, button, sheet, badge, field, formButton, dial
 async function updateCenter(products) {
   const rows = await api('shop-updates');
   const panel = sheet('botUpdates');
+  panel.classList.add('studio', 'studio-home');
   panel.append(element('p', t('updateHelp'), 'shop-muted'),
     button('updateCompose', () => updateForm(products), true),
     element('h3', t('updateHistory')),
@@ -69,6 +70,7 @@ function updateForm(products) {
   ];
   for (const [value, title, description] of options) {
     const label = element('label', undefined, 'studio-route');
+    label.dataset.destination = value;
     const radio = element('input');
     radio.type = 'radio';
     radio.name = 'destination';

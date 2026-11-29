@@ -33,7 +33,7 @@ async function products() {
   if (!data.products.length) panel.append(el('p', 'មិនទាន់មានផលិតផលសម្រាប់ការទូទាត់តាម KHQR ទេ។', 'shop-note'));
   if (orderCredential) panel.append(button('មើលការបញ្ជាទិញថ្មីបំផុត', () => checkOrder()));
   for (const item of data.products) {
-    const card = el('article', undefined, 'shop-row');
+    const card = el('article', undefined, 'shop-row shop-record');
     card.append(el('h2', item.name), el('p', item.km), el('p', '$' + item.amount + ' / ខែ', 'shop-money'),
       button('ទូទាត់តាម KHQR', () => checkout(item), true));
     panel.append(card);
@@ -50,7 +50,7 @@ function field(text, type, name, length) {
   return label;
 }
 function checkout(item) {
-  const form = el('form', undefined, 'shop-bill');
+  const form = el('form', undefined, 'shop-bill web-checkout');
   form.append(el('h2', item.name), el('p', '$' + item.amount + ' / ខែ', 'shop-money'),
     field('ឈ្មោះក្រុមហ៊ុន', 'text', 'company', 80),
     field('អ៊ីមែលសម្រាប់ក្រុមលក់ទាក់ទង', 'email', 'contact', 230));
@@ -100,7 +100,7 @@ const states = {
 };
 function showOrder(order) {
   tell('');
-  const body = el('section', undefined, 'shop-bill');
+  const body = el('section', undefined, 'shop-bill web-checkout');
   const complete = ['paid', 'delivered'].includes(order.status);
   if (complete) {
     const success = el('p', states[order.status], 'shop-promo');

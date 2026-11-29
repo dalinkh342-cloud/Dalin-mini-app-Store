@@ -1,12 +1,19 @@
-import { state, t, api, element, button, badge, navigate, confirmAction } from './ui-core.js';
+import { state, t, api, element, button, badge, navigate, confirmAction, pageHeading, emptyState } from './ui-core.js';
 function ordersPage(body, rows) {
+  body.append(pageHeading('orders', 'ordersDescription', button('refresh', () => navigate('orders', state.currentFilter))));
   if (state.currentFilter) body.append(button('allRecords', () => navigate('orders')));
-  body.append(element('h1', t('orders')), button('refresh', () => navigate('orders', state.currentFilter)));
-  if (!rows.length) body.append(element('p', t('empty'), 'shop-note'));
+  if (!rows.length) {
+    body.append(emptyState('noOrdersTitle', 'noOrdersHelp', button('browseApps', () => navigate('shop'), true)));
+    return;
+  }
   for (const row of rows) {
-    const card = element('article', undefined, 'shop-row');
+    const card = element('article', undefined, 'shop-row shop-record shop-order-row');
     const amount = row.method === 'stars' ? row.amount + ' Stars' : '$' + (row.amount / 100).toFixed(2) + ' KHQR';
-    card.append(element('h3', row.name + ' · ' + row.id), element('p', row.company + ' · ' + amount, 'shop-muted'), badge(row.status));
+    const heading = element('div', undefined, 'shop-row-heading');
+    heading.append(element('h3', row.name), badge(row.status));
+    const summary = element('div', undefined, 'shop-order-summary');
+    summary.append(element('small', row.id, 'shop-record-ref'), element('strong', amount, 'shop-money'));
+    card.append(heading, element('p', row.company, 'shop-muted'), summary);
     if (row.contact) card.append(element('p', row.contact, 'shop-muted'));
     if (state.session.owner) {
       const options = element('div', undefined, 'shop-actions');

@@ -15,12 +15,14 @@ async function render(next = current, filter, refreshShop = true) {
   current = next;
   const version = ++screenVersion;
   const tabs = element('nav', undefined, 'shop-tabs');
+  tabs.setAttribute('aria-label', t('mainNavigation'));
   for (const key of ['shop', 'messages', 'orders', ...(state.session.owner ? ['owner'] : [])]) {
     const item = button(key, () => { haptic(); return render(key); });
     item.setAttribute('aria-pressed', String(next === key));
     tabs.append(item);
   }
   const body = element('div', undefined, 'shop-flow');
+  body.dataset.view = next;
   root.replaceChildren(tabs, body);
   const active = tabs.querySelector('[aria-pressed="true"]');
   if (active && active.getBoundingClientRect().right > tabs.getBoundingClientRect().right) {

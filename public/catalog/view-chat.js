@@ -1,4 +1,4 @@
-import { state, t, api, element, button, sheet, badge, field, formButton, navigate, confirmAction } from './ui-core.js';
+import { state, t, api, element, button, sheet, badge, field, formButton, navigate, confirmAction, pageHeading, emptyState } from './ui-core.js';
 function startChat(p) {
   const panel = sheet('contact'), form = element('form');
   if (p) panel.append(element('h3', p.name));
@@ -11,21 +11,29 @@ function startChat(p) {
   panel.append(form);
 }
 function threadList(body, rows) {
-  if (state.currentFilter) body.append(button('allRecords', () => navigate('messages')));
-  body.append(element('h1', t('messages')), button('refresh', () => navigate('messages', state.currentFilter)));
-  if (!rows.length) body.append(element('p', t('empty'), 'shop-note'));
+  body.append(pageHeading('messages', 'messagesDescription', button('contact', () => startChat(), true)));
+  const tools = element('div', undefined, 'shop-actions shop-page-tools');
+  if (state.currentFilter) tools.append(button('allRecords', () => navigate('messages')));
+  tools.append(button('refresh', () => navigate('messages', state.currentFilter)));
+  body.append(tools);
+  if (!rows.length) {
+    body.append(emptyState('noChatsTitle', 'noChatsHelp', button('browseApps', () => navigate('shop'))));
+    return;
+  }
   for (const row of rows) {
-    const card = element('article', undefined, 'shop-row');
+    const card = element('article', undefined, 'shop-row shop-record shop-thread-row');
     const heading = element('div', undefined, 'shop-row-heading');
-    heading.append(element('h3', row.name + ' · ' + row.id), badge(row.status === 'open' ? 'open' : 'closed'));
-    card.append(heading, button('openChat', () => openThread(row.id)));
+    heading.append(element('h3', row.name), badge(row.status === 'open' ? 'open' : 'closed'));
+    card.append(heading, element('small', row.id, 'shop-record-ref'), button('openChat', () => openThread(row.id)));
     body.append(card);
   }
 }
 async function openThread(id) {
   const data = await api('shop-thread', { id });
   const panel = sheet('messages');
-  panel.append(element('h3', data.thread.name + ' · ' + id));
+  const heading = element('div', undefined, 'shop-row-heading shop-thread-heading');
+  heading.append(element('h3', data.thread.name + ' · ' + id), badge(data.thread.status === 'open' ? 'open' : 'closed'));
+  panel.append(heading);
   const log = element('div', undefined, 'shop-chat');
   log.setAttribute('role', 'log');
   for (const m of data.messages) log.append(element('div', m.text, 'shop-bubble' + (m.fromBuyer ? ' buyer' : '')));
