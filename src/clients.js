@@ -27,9 +27,11 @@ async function request(url, init, { service, method, fetchImpl, timeout = 10_000
 
 export function telegramClient(token, fetchImpl = fetch) {
   return async (method, body = {}, options = {}) => {
-    const chatId = /^-?\d+$/.test(String(body.chat_id)) ? Number(body.chat_id) : body.chat_id;
+    const multipart = body instanceof FormData;
+    const chatId = multipart ? undefined : /^-?\d+$/.test(String(body.chat_id)) ? Number(body.chat_id) : body.chat_id;
     const json = await request('https://api.telegram.org/bot' + token + '/' + method, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, chat_id: chatId }),
+      method: 'POST', headers: multipart ? undefined : { 'Content-Type': 'application/json' },
+      body: multipart ? body : JSON.stringify({ ...body, chat_id: chatId }),
     }, { service: 'Telegram', method, fetchImpl, ...options });
     return json.result;
   };

@@ -6,7 +6,30 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 root.classList.add('shop-surface');
 const dictionary = {
-  botUpdates: ['ដំណឹងក្នុង Bot Chat', 'Bot chat updates'],
+  botUpdates: ['ផ្ទាំងផ្សាយដំណឹង', 'Publishing Studio'],
+  studioRecipient: ['គោលដៅសារ', 'Destination'],
+  studioContent: ['មាតិកាដំណឹង', 'Message content'],
+  studioGroup: ['ក្រុមលក់ប្រើសម្រាប់សំណើ និងការងារផ្ទៃក្នុង។', 'The sales group handles requests and internal work.'],
+  studioChannelDesc: ['បង្ហោះប្រកាសមួយក្នុង Channel', 'Publish one post in a channel'],
+  studioSubsDesc: ['ផ្ញើសារផ្ទាល់ទៅអ្នកដែលជាវផលិតផល', 'Send private bot messages to product subscribers'],
+  studioTestDesc: ['ផ្ញើទៅ Bot Chat របស់ Owner តែម្នាក់', 'Send only to the owner’s bot chat'],
+  studioChannelTarget: ['Channel សម្រាប់ផ្សាយ', 'Channel to publish to'],
+  studioChannelDefault: ['ទុកទទេដើម្បីប្រើ Channel ដែលបានភ្ជាប់។', 'Leave blank to use the configured channel.'],
+  studioCTA: ['តំណប៊ូតុងបើក Channel (ជាជម្រើស)', 'Open channel button link (optional)'],
+  studioVideo: ['វីដេអូ', 'Video'],
+  studioCaption: ['អត្ថបទភ្ជាប់', 'Caption'],
+  studioVideoURL: ['តំណ MP4 ផ្ទាល់', 'Direct MP4 link'],
+  studioVideoFile: ['ជ្រើសឯកសារ MP4', 'Choose MP4 file'],
+  studioVideoNote: ['រហូតដល់ 20 MB។ ពេលមើលជាមុន Bot នឹងផ្ទុកឯកសារទៅ Chat ផ្ទាល់របស់អ្នក។', 'Up to 20 MB. Opening the preview uploads the file to your private bot chat.'],
+  studioVideoAttached: ['បានភ្ជាប់ឯកសារវីដេអូ', 'Uploaded video attached'],
+  studioMediaLimit: ['អត្ថបទភ្ជាប់អាចមានរហូតដល់ ៩៥០ តួអក្សរ។', 'Captions can include up to 950 characters.'],
+  studioConfirm: ['បញ្ជាក់ការផ្ញើទៅ', 'Confirm sending to'],
+  studioNext: ['ពិនិត្យមុនផ្ញើ', 'Review before sending'],
+  update_channel_changed: ['Channel បានផ្លាស់ប្តូរ។ សូមពិនិត្យម្តងទៀត។', 'The channel changed. Review the destination again.'],
+  update_video_invalid: ['ជ្រើសឯកសារ MP4 ឬប្រើតំណ HTTPS ទៅ MP4។', 'Choose an MP4 file or use a direct HTTPS MP4 link.'],
+  update_video_size: ['វីដេអូលើស 20 MB។ សូមជ្រើសឯកសារតូចជាងនេះ។', 'The video exceeds 20 MB. Choose a smaller file.'],
+  update_video_busy: ['កំពុងផ្ទុកវីដេអូមួយទៀត។ សូមរង់ចាំបន្តិច។', 'Another video is uploading. Try again shortly.'],
+  update_video_upload: ['ផ្ទុកវីដេអូមិនបាន។ សូមបើក Bot Chat ចុច Start ហើយសាកម្តងទៀត។', 'Could not upload. Open the bot chat, tap Start and retry.'],
   sendUpdate: ['ផ្ញើដំណឹងឥឡូវនេះ', 'Send update now'],
   manageUpdates: ['គ្រប់គ្រងការទទួលដំណឹង', 'Manage product updates'],
   updateHelp: ['ជ្រើសផលិតផល និងកន្លែងផ្ញើ រួចមើលសារជាមុន។', 'Choose a product and a destination, then preview your update.'],
@@ -399,7 +422,7 @@ async function updateCenter(products) {
     const item = element('article', undefined, 'shop-row');
     const message = row.text.length > 130 ? row.text.slice(0, 130) + '…' : row.text;
     item.append(element('h3', row.name), element('p', message),
-      element('small', t(row.destination === 'channel' ? 'updateChannel' : 'updateSubscribers'), 'shop-muted'),
+      element('small', studioRoute(row), 'shop-muted'),
       element('small', dateFormat(row.created), 'shop-muted'));
     if (row.state === 'draft') item.append(badge('draft'), button('preview', async () =>
       updatePreview(await api('shop-update-preview', { id: row.id }), products)));
@@ -415,78 +438,182 @@ function updateSummary(row) {
   return ['updateSent', 'updateFailed', 'updateSkipped', 'updateUncertain', 'updateRemaining']
     .map((key, i) => t(key) + ' ' + [row.sent, row.failed, row.skipped, row.uncertain, row.remaining][i]).join(' · ');
 }
+function studioSection(key) {
+  const card = element('section', undefined, 'studio-card');
+  card.append(element('h3', t(key)));
+  return card;
+}
+
+function studioRoute(row) {
+  if (row.destination === 'test') return t('updateTest');
+  if (row.destination === 'channel') return t('updateChannel') + (row.channel ? ' · ' + row.channel : '');
+  return t('updateSubscribers') + ' · ' + row.audience;
+}
+
+async function uploadStudioVideo(file) {
+  if (!/\.mp4$/i.test(file.name) || !file.size) throw new Error('update_video_invalid');
+  if (file.size > 20 * 1024 * 1024) throw new Error('update_video_size');
+  const response = await fetch('publishing-video', {
+    method: 'POST', headers: { 'Content-Type': 'video/mp4', 'X-Telegram-Init-Data': tg.initData },
+    body: file, signal: AbortSignal.timeout(85_000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.receipt) throw new Error(
+    response.status === 401 ? 'expired' : result.error || 'update_video_upload');
+  return result.receipt;
+}
+
 function updateForm(products) {
   const panel = sheet('updateCompose');
+  panel.classList.add('studio');
   const available = products.filter(item => item.status === 'live');
   if (!available.length) { panel.append(element('p', t('empty'))); return; }
+
+  const form = element('form', undefined, 'studio-flow');
+  const destinations = studioSection('studioRecipient');
+  const routes = element('fieldset', undefined, 'studio-routes');
+  routes.setAttribute('aria-label', t('studioRecipient'));
+  const options = [
+    ['channel', 'updateChannel', 'studioChannelDesc'],
+    ['subscribers', 'updateSubscribers', 'studioSubsDesc'],
+    ['test', 'updateTest', 'studioTestDesc'],
+  ];
+  for (const [value, title, description] of options) {
+    const label = element('label', undefined, 'studio-route');
+    const radio = element('input');
+    radio.type = 'radio';
+    radio.name = 'destination';
+    radio.value = value;
+    radio.checked = value === 'test';
+    const copy = element('span');
+    copy.append(element('strong', t(title)), element('small', t(description)));
+    label.append(radio, copy);
+    routes.append(label);
+  }
+  const target = field('studioChannelTarget', 'publishChannel', {
+    type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
+  });
+  target.append(element('small', t('studioChannelDefault'), 'shop-muted'));
+  const cta = field('studioCTA', 'channelLink', {
+    type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
+  });
+  destinations.append(routes, target, element('small', t('studioGroup'), 'studio-note'));
+
+  const content = studioSection('studioContent');
+  const formats = element('fieldset', undefined, 'studio-formats');
+  formats.setAttribute('aria-label', t('updateFormat'));
+  for (const [value, title] of [['text', 'updateText'], ['banner', 'updateBanner'], ['video', 'studioVideo']]) {
+    const option = element('label');
+    const radio = element('input');
+    radio.type = 'radio';
+    radio.name = 'media';
+    radio.value = value;
+    radio.checked = value === 'text';
+    option.append(radio, element('span', t(title)));
+    formats.append(option);
+  }
+  const videoFields = element('div', undefined, 'studio-video-fields');
+  const upload = field('studioVideoFile', 'videoFile', { type: 'file', accept: 'video/mp4,.mp4' });
+  const fileInput = upload.querySelector('input');
+  const videoUrl = field('studioVideoURL', 'videoUrl', { type: 'url', maxLength: 700, placeholder: 'https://…/demo.mp4' });
+  const urlInput = videoUrl.querySelector('input');
+  videoFields.append(upload, element('small', t('studioVideoNote'), 'shop-muted'), videoUrl);
+  const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
+  const labelText = message.firstChild;
+  const input = message.querySelector('textarea');
+  const hint = element('small', t('studioMediaLimit'), 'shop-muted');
   const choices = element('fieldset', undefined, 'shop-update-products');
   choices.append(element('legend', t('products')));
   function checkbox(title, value) {
     const label = element('label');
-    const input = element('input');
-    input.type = 'checkbox';
-    input.value = value;
-    label.append(input, document.createTextNode(title));
+    const control = element('input');
+    control.type = 'checkbox';
+    control.value = value;
+    label.append(control, document.createTextNode(title));
     choices.append(label);
-    return input;
+    return control;
   }
   const all = checkbox(t('updateAllProducts'), '');
   const checks = available.map(item => checkbox(item.name, item.id));
-  all.onchange = () => checks.forEach(input => { input.checked = all.checked; });
+  all.checked = true;
+  checks.forEach(control => { control.checked = true; });
+  all.onchange = () => checks.forEach(control => { control.checked = all.checked; });
   choices.addEventListener('change', event => {
     if (event.target === all) return;
-    all.checked = checks.every(input => input.checked);
-    all.indeterminate = !all.checked && checks.some(input => input.checked);
+    all.checked = checks.every(control => control.checked);
+    all.indeterminate = !all.checked && checks.some(control => control.checked);
   });
-  const form = element('form');
-  function selectField(title, name, options) {
-    const label = element('label', t(title)), select = element('select');
-    select.name = name;
-    for (const [value, key] of options) {
-      const option = element('option', t(key));
-      option.value = value;
-      select.append(option);
-    }
-    label.append(select);
-    return label;
+
+  function sync() {
+    const { destination, media } = Object.fromEntries(new FormData(form));
+    const isVideo = media === 'video';
+    target.hidden = destination !== 'channel';
+    target.querySelector('input').disabled = target.hidden;
+    cta.hidden = destination === 'channel';
+    cta.querySelector('input').disabled = cta.hidden;
+    videoFields.hidden = !isVideo;
+    fileInput.disabled = !isVideo;
+    urlInput.disabled = !isVideo || Boolean(fileInput.files.length);
+    labelText.textContent = t(media === 'text' ? 'chatText' : 'studioCaption');
+    input.required = !isVideo;
+    input.maxLength = media === 'text' ? 2400 : 950;
+    hint.hidden = media === 'text';
+    input.setCustomValidity(input.value.trim().length > input.maxLength ? t('studioMediaLimit') : '');
   }
-  const destination = selectField('updateTo', 'destination', [['subscribers', 'updateSubscribers'], ['channel', 'updateChannel']]);
-  const channelLink = field('updateChannelLink', 'channelLink', {
-    type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
-  });
-  const channelHelp = element('small', undefined, 'shop-muted');
-  const destinationInput = destination.querySelector('select');
-  function describeChannelLink() {
-    channelHelp.textContent = t(destinationInput.value === 'channel' ? 'updateChannelDestinationHint' : 'updateChannelSubscriberHint');
-  }
-  destinationInput.addEventListener('change', describeChannelLink);
-  describeChannelLink();
-  const format = selectField('updateFormat', 'media', [['text', 'updateText'], ['banner', 'updateBanner']]);
-  const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
-  const input = message.querySelector('textarea');
-  const select = format.querySelector('select');
-  const hint = element('small', t('updateBannerLimit'), 'shop-muted');
-  hint.hidden = true;
-  function validateMessage() {
-    const hasBanner = select.value === 'banner';
-    input.maxLength = hasBanner ? 950 : 2400;
-    hint.hidden = !hasBanner;
-    input.setCustomValidity(hasBanner && input.value.trim().length > 950 ? t('updateBannerLimit') : '');
-  }
-  select.addEventListener('change', validateMessage);
-  input.addEventListener('input', validateMessage);
-  form.append(choices, destination, channelLink, channelHelp, format, message, hint);
-  formButton(form, 'preview', async data => {
-    const selected = checks.filter(input => input.checked).map(input => input.value);
+
+  content.append(formats, videoFields, message, hint, choices, cta);
+  form.append(destinations, content);
+  form.addEventListener('change', sync);
+  input.addEventListener('input', sync);
+  let lastFile, receipt;
+  formButton(form, 'studioNext', async data => {
+    const selected = checks.filter(control => control.checked).map(control => control.value);
     if (!selected.length) throw new Error('updateChooseProducts');
-    const row = await api('shop-update-save', { ...data, products: selected }, true);
-    updatePreview(row, products);
+    delete data.videoFile;
+    const file = data.media === 'video' ? fileInput.files[0] : null;
+    if (file && (file !== lastFile || !receipt)) {
+      receipt = await uploadStudioVideo(file);
+      lastFile = file;
+    }
+    if (data.media === 'video' && !file && !data.videoUrl) throw new Error('update_video_invalid');
+    const row = await api('shop-update-save', {
+      ...data, publishChannel: data.publishChannel || '', products: selected, videoReceipt: file ? receipt : '',
+    }, true);
+    updatePreview(row, products, file);
   });
   panel.append(form);
+  sync();
 }
-function updatePreview(row, products) {
-  const panel = sheet('preview');
+function updatePreview(row, products, localFile) {
+  const panel = sheet('studioNext');
+  panel.classList.add('studio');
   const isChannel = row.destination === 'channel';
+  const isTest = row.destination === 'test';
+  const route = studioSection('studioRecipient');
+  route.classList.add('studio-destination-review');
+  route.append(element('strong', studioRoute(row)));
+  if (row.name) route.append(element('small', row.name, 'shop-muted'));
+  panel.append(route);
+  if (row.videoUrl || localFile) {
+    const video = element('video', undefined, 'studio-media');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'none';
+    if (localFile) {
+      const url = URL.createObjectURL(localFile);
+      video.src = url;
+      const revoke = () => { URL.revokeObjectURL(url); dialog.removeEventListener('close', revoke); };
+      dialog.addEventListener('close', revoke, { once: true });
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        revoke();
+      });
+      observer.observe(dialog, { childList: true });
+    } else video.src = row.videoUrl;
+    panel.append(video);
+  } else if (row.videoFileId) {
+    panel.append(element('p', t('studioVideoAttached'), 'shop-note'));
+  }
   if (row.photo) {
     const image = element('img');
     image.src = row.photo;
@@ -495,11 +622,8 @@ function updatePreview(row, products) {
     image.style.borderRadius = '12px';
     panel.append(image);
   }
-  const destination = isChannel ? t('updateChannel') + (row.channel ? ' · ' + row.channel : '') :
-    t('updateSubscribers') + ' · ' + row.audience;
   panel.append(element('pre', (row.heading || row.name) + '\n\n' + row.text, 'shop-pre'));
   if (row.products?.length > 1) panel.append(element('p', t('products') + ' · ' + row.name, 'shop-muted'));
-  panel.append(element('p', t('updateTo') + ' · ' + destination, 'shop-muted'));
   if (row.channelLink) {
     const link = element('a', t('updateOpenChannel'));
     link.href = row.channelLink;
@@ -520,21 +644,23 @@ function updatePreview(row, products) {
     const statuses = { queued: 'updateRemaining', sending: 'busy', sent: 'updateSent', failed: 'updateFailed',
       skipped: 'updateSkipped', uncertain: 'updateUncertain' };
     panel.append(element('p', t('updateTestStatus') + ' · ' + t(statuses[row.testStatus]), 'shop-note'),
-      button('refresh', async () => updatePreview(await api('shop-update-preview', { id: row.id }), products)));
+      button('refresh', async () => updatePreview(await api('shop-update-preview', { id: row.id }), products, localFile)));
   } else {
     const test = element('form');
     test.append(element('p', t('updateTestHelp'), 'shop-muted'));
     formButton(test, 'updateTest', async () => {
+      if (isTest && !window.confirm(t('studioConfirm') + ' ' + studioRoute(row))) return;
       const queued = await api('shop-update-test', { id: row.id }, true);
-      updatePreview(queued, products);
+      updatePreview(queued, products, localFile);
     });
     panel.append(test);
   }
+  if (isTest) return;
   if (!isChannel && row.subscribeUrl) {
     const tools = element('div', undefined, 'shop-actions');
     const refresh = button('updateCount', async () => {
       try {
-        updatePreview(await api('shop-update-preview', { id: row.id }), products);
+        updatePreview(await api('shop-update-preview', { id: row.id }), products, localFile);
       } catch (error) {
         feedback.textContent = msg(error.message);
       }
@@ -567,8 +693,9 @@ function updatePreview(row, products) {
   }
   const form = element('form');
   formButton(form, isChannel ? 'publish' : 'sendUpdate', async () => {
-    const queued = await api('shop-update-send', { id: row.id, expected: row.audience }, true);
-    updatePreview(queued, products);
+    if (!window.confirm(t('studioConfirm') + ' ' + studioRoute(row))) return;
+    const queued = await api('shop-update-send', { id: row.id, expected: row.audience, expectedChannel: isChannel ? row.channel : undefined }, true);
+    updatePreview(queued, products, localFile);
     dialog.querySelector('.shop-sheet').append(element('p', t('updateQueued'), 'shop-note'));
   });
   panel.append(form);

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { readUploadReceipt } from './publishing-video.js';
 
 const PRODUCT = /^[a-z][a-z0-9-]{1,23}$/;
 const ID = /^[a-f0-9]{16}$/;
@@ -16,7 +17,7 @@ function parseChannelLink(value) {
   return { url: 'https://t.me/' + (handle.includes('/') ? 'joinchat/' + handle.split('/')[1] : handle), target: invite ? '' : '@' + handle };
 }
 
-export function createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin, channel }) {
+export function createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin, channel, token }) {
   const audience = draft => {
     const selected = new Set(productIds(draft).filter(key => product(key)?.status === 'live'));
     return [...new Set(store.all('shop_update_subs')
@@ -26,19 +27,26 @@ export function createShopUpdates({ store, product, productsList, language, owne
   const canSend = draft => productIds(draft).every(key => product(key)?.status === 'live') &&
     (productIds(draft).length > 1 || product(draft.product)?.name === draft.name);
   const channelFor = row => row.channelTarget || channel || '';
+  const videoURL = value => {
+    try {
+      if (typeof value !== 'string' || value.length > 700) return '';
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password && /\.mp4$/i.test(url.pathname) ? url.href : '';
+    } catch { return ''; }
+  };
   const url = key => deepLink('updates_' + key);
   const banner = catalogOrigin ? catalogOrigin + '/catalog/welcome.jpg' : '';
   const view = row => ({
     ...row,
-    audience: row.destination === 'channel' ? null : row.state === 'draft' ? audience(row).length : row.total,
+    audience: row.destination !== 'subscribers' && row.destination ? null : row.state === 'draft' ? audience(row).length : row.total,
     channel: row.destination === 'channel' ? row.postedChannel || channelFor(row) : undefined,
     heading: heading(row),
     testStatus: row.testDelivery ? store.get('shop_update_deliveries', row.testDelivery)?.state : undefined,
-    subscribeUrl: row.destination === 'channel' ? '' :
+    subscribeUrl: row.destination && row.destination !== 'subscribers' ? '' :
       productIds(row).length > 1 ? deepLink('updates-all') : product(row.product)?.status === 'live' ? url(row.product) : '',
   });
 
-  function saveDraft(body) {
+  function saveDraft(body, user) {
     const keys = body.products ?? [body.product];
     if (!Array.isArray(keys) || !keys.length || keys.some(key => typeof key !== 'string' || !PRODUCT.test(key))) return null;
     const selected = [...new Set(keys)].map(product);
@@ -49,26 +57,36 @@ export function createShopUpdates({ store, product, productsList, language, owne
     const message = typeof body.text === 'string' ? body.text.trim() : '';
     const destination = body.destination ?? 'subscribers';
     const media = body.media ?? 'text';
-    if (!message || message.length > 2400 ||
-        !['subscribers', 'channel'].includes(destination) || !['text', 'banner'].includes(media)) return null;
+    if ((!message && media !== 'video') || message.length > 2400 ||
+        !['subscribers', 'channel', 'test'].includes(destination) || !['text', 'banner', 'video'].includes(media)) return null;
+    const publishLink = typeof body.publishChannel === 'string' ? body.publishChannel.trim() : '';
+    const publishInfo = publishLink ? parseChannelLink(publishLink) : null;
+    if (publishLink && !publishInfo?.target) return null;
+    const uploadedVideo = media === 'video' && body.videoReceipt ? readUploadReceipt(body.videoReceipt, user, token, now()) : '';
+    const linkedVideo = media === 'video' ? videoURL(body.videoUrl) : '';
+    if (media === 'video' && !uploadedVideo && !linkedVideo) return null;
     const draft = {
       id: randomBytes(8).toString('hex'), product: selected[0].id, products: selected.map(item => item.id),
       name: selected.map(item => item.name).join(', '), text: message, destination,
-      channelLink: channelInfo?.url || '', channelTarget: destination === 'channel' ? channelInfo?.target || '' : '',
+      channelLink: channelInfo?.url || '',
+      channelTarget: destination === 'channel' ? (Object.hasOwn(body, 'publishChannel') ? publishInfo?.target : channelInfo?.target) || '' : '',
+      ...(uploadedVideo ? { videoFileId: uploadedVideo } : linkedVideo ? { videoUrl: linkedVideo } : {}),
       photo: media === 'banner' ? banner : '', state: 'draft', created: now(),
     };
-    if (media === 'banner' && (!banner || heading(draft).length + 2 + message.length > 1024)) return null;
+    if (media === 'banner' && !banner) return null;
+    if (media !== 'text' && heading(draft).length + 2 + message.length > 1024) return null;
     return view(store.save('shop_updates', draft, now()));
   }
 
-  function queue(id, expected) {
+  function queue(id, expected, expectedChannel) {
     const draft = typeof id === 'string' && ID.test(id) && store.get('shop_updates', id);
     if (!draft) return ['not_found', 404];
     if (draft.state !== 'draft') return [null, view(draft)];
-    if (!canSend(draft)) return ['update_unavailable', 409];
+    if (draft.destination === 'test' || !canSend(draft)) return ['update_unavailable', 409];
     const isChannel = draft.destination === 'channel';
     const targetChannel = isChannel ? channelFor(draft) : '';
     if (isChannel && !targetChannel) return ['channel_unconfigured', 409];
+    if (isChannel && expectedChannel !== undefined && expectedChannel !== targetChannel) return ['update_channel_changed', 409];
     const recipients = isChannel ? [targetChannel] : audience(draft);
     if (!recipients.length) return ['update_no_audience', 409];
     if (expected !== (isChannel ? null : recipients.length)) return ['update_audience_changed', 409];
@@ -214,11 +232,13 @@ export async function runShopUpdate({ store, bot, telegram, now }, job) {
     if (!allLive()) return finish('skipped');
   }
   store.save('shop_update_deliveries', { ...delivery, state: 'sending' }, now());
-  const text = heading(update) + '\n\n' + update.text;
-  const message = update.photo ? { photo: update.photo, caption: text } :
+  const text = [heading(update), update.text].filter(Boolean).join('\n\n');
+  const video = update.videoFileId || update.videoUrl;
+  const message = video ? { video, caption: text, supports_streaming: true } :
+    update.photo ? { photo: update.photo, caption: text } :
     { text, link_preview_options: { is_disabled: true } };
   try {
-    await telegram(update.photo ? 'sendPhoto' : 'sendMessage', {
+    await telegram(video ? 'sendVideo' : update.photo ? 'sendPhoto' : 'sendMessage', {
       chat_id: delivery.user, ...message, reply_markup: { inline_keyboard: buttons },
     }, { timeout: 8000 });
   } catch (error) {

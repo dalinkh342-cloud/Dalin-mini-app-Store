@@ -55,7 +55,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return promo ? { amount: promo.stars, expires: promo.expires, promo: promo.id } :
       { amount: regular, expires: null, promo: null };
   };
-  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat });
+  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl,
@@ -356,14 +356,14 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         case 'shop-promo-publish': response = publishPromo(body.id); break;
         case 'shop-promo-end': response = endPromo(body.id); break;
         case 'shop-update-save': {
-          const draft = updates.saveDraft(body);
+          const draft = updates.saveDraft(body, user);
           response = draft ? result(draft) : failure('update_invalid');
           break;
         }
         case 'shop-update-test':
         case 'shop-update-send': {
           const [error, value] = body.action === 'shop-update-test' ? updates.queueTest(body.id, user) :
-            updates.queue(body.id, body.expected);
+            updates.queue(body.id, body.expected, body.expectedChannel);
           response = error ? failure(error, value) : result(value);
           break;
         }

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { maxVideoBytes, readVideo, uploadReceipt } from './publishing-video.js';
 
 const maxBody = 16_384;
 const maxAge = 3600;
@@ -71,13 +72,51 @@ async function readBody(req) {
   }
 }
 
-export function catalogHandler({ config, bot }) {
+export function catalogHandler({ config, bot, telegram }) {
   if (!config.catalogOrigin) return;
+  let uploading = false;
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     try {
       const path = req.url.split('?', 1)[0].slice(root.length);
+      if (path === 'publishing-video') {
+        const reject = (status, error) => {
+          req.resume();
+          return json(res, status, { error });
+        };
+        if (req.method !== 'POST') return reject(405, 'method');
+        if (req.headers.origin && req.headers.origin !== config.catalogOrigin) return reject(403, 'origin');
+        const profile = telegramProfile(req.headers['x-telegram-init-data'], config.token);
+        if (!profile) return reject(401, 'telegram_session');
+        const user = String(profile.id);
+        if (!config.owners?.has(user)) return reject(403, 'forbidden');
+        if (req.headers['content-type'] !== 'video/mp4') return reject(415, 'update_video_invalid');
+        if (Number(req.headers['content-length']) > maxVideoBytes) return reject(413, 'update_video_size');
+        if (uploading) return reject(429, 'update_video_busy');
+        uploading = true;
+        try {
+          const video = await readVideo(req);
+          if (!video) return json(res, 413, { error: 'update_video_size' });
+          if (video.length < 12 || video.toString('ascii', 4, 8) !== 'ftyp') {
+            return json(res, 415, { error: 'update_video_invalid' });
+          }
+          const form = new FormData();
+          form.append('chat_id', user);
+          form.append('video', new Blob([video], { type: 'video/mp4' }), 'publishing-video.mp4');
+          form.append('supports_streaming', 'true');
+          form.append('disable_notification', 'true');
+          form.append('caption', 'Dalin Apps · Publishing Studio');
+          const message = await telegram('sendVideo', form, { timeout: 60_000 });
+          const fileId = message?.video?.file_id;
+          if (!fileId) return json(res, 502, { error: 'update_video_upload' });
+          return json(res, 200, { receipt: uploadReceipt(fileId, user, config.token, Date.now()) });
+        } catch {
+          return json(res, 502, { error: 'update_video_upload' });
+        } finally {
+          uploading = false;
+        }
+      }
       if (path === 'api') {
         if (req.method !== 'POST') return json(res, 405, { error: 'method' });
         if (req.headers.origin && req.headers.origin !== config.catalogOrigin) {
@@ -113,7 +152,7 @@ export function catalogHandler({ config, bot }) {
         'Content-Type': type,
         'Content-Length': content.length,
         'Cache-Control': path && !path.startsWith('shop-ui.') && path !== 'owner-dashboard.js' ? 'public, max-age=3600' : 'no-cache',
-        'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self' https:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://web.telegram.org",
+        'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self' https:; font-src 'self'; media-src https: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://web.telegram.org",
       });
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch (error) {

@@ -24,9 +24,9 @@ async function start() {
   const bot = createBot(store, config);
   const abort = new AbortController();
   const { signal } = abort;
-  const catalog = catalogHandler({ config, bot });
+  const catalog = catalogHandler({ config, bot, telegram });
   const qr = config.khqr && khqrHandler({ config, store, shop: bot.shop });
-  const server = createServer({requestTimeout: 15_000}, (req, res) => {
+  const server = createServer({requestTimeout: 90_000}, (req, res) => {
     if (qr && req.url?.startsWith('/web-shop/')) return void qr(req, res);
     if (catalog && req.url?.startsWith('/catalog/')) return void catalog(req, res);
     const health = req.method === 'GET' && req.url === '/health';
