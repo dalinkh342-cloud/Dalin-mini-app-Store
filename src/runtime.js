@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { DAY } from './config.js';
 import { syncNotion } from './notion.js';
+import { runShopUpdate } from './shop-updates.js';
 import { runShopJob } from './shop.js';
 import { runKhqrJob } from './khqr.js';
 
@@ -76,10 +77,12 @@ function matchesTrialJob(lead, payload) {
 }
 
 export async function runJob({ store, bot, telegram, notion, staffdayTrial, luyvioTrial, config, now = Date.now, logger = console }, type) {
+  if (type === 'shop-update' && store.readCounter('shop-update-pause-until') > now()) return false;
   const job = store.due(type, now());
   if (!job) return false;
   const payload = job.payload;
   try {
+    if (type === 'shop-update') { await runShopUpdate({ store, bot, telegram, now }, job); return true; }
     if (type === 'shop-qr') { await runKhqrJob({ store, config, shop: bot.shop, now }, job); return true; }
     if (type === 'shop-promo' || type === 'shop-refund') {
       await runShopJob({ store, bot, telegram, config, now }, job);

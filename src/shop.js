@@ -1,3 +1,4 @@
+import { createShopUpdates } from './shop-updates.js';
 import { cambodiaDayStart, shopOrderNeedsPayment, summarizeShop, unansweredThreadIds } from './shop-dashboard.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { localDateEnd, formattedDate } from './config.js';
@@ -54,7 +55,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return promo ? { amount: promo.stars, expires: promo.expires, promo: promo.id } :
       { amount: regular, expires: null, promo: null };
   };
+  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now });
   const publicItem = row => ({
+    updatesUrl: updates.url(row.id),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl,
     stars: config.stars ? starsQuote(row.id).amount : null,
     regularStars: config.stars ? row.stars : null,
@@ -303,6 +306,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (!['today', 'week'].includes(body.period)) return failure('period_invalid');
       return result(summarizeShop(store, { time: now(), period: body.period, productName: id => product(id)?.name }));
     }
+    if (body.action === 'shop-updates') {
+      return owner(user) ? result(updates.history(user)) : failure('forbidden', 403);
+    }
     if (body.action === 'shop-admin') {
       if (!owner(user)) return failure('forbidden', 403);
       return result({ products: productsList(), promotions: promos().slice(-50).reverse().map(p => ({
@@ -330,7 +336,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         company: o.company, created: o.created, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-update-save', 'shop-update-send'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -344,6 +350,16 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         case 'shop-promo-save': response = makePromo(body, user); break;
         case 'shop-promo-publish': response = publishPromo(body.id); break;
         case 'shop-promo-end': response = endPromo(body.id); break;
+        case 'shop-update-save': {
+          const draft = updates.saveDraft(body);
+          response = draft ? result(draft) : failure('update_invalid');
+          break;
+        }
+        case 'shop-update-send': {
+          const [error, value] = updates.queue(body.id, body.expected);
+          response = error ? failure(error, value) : result(value);
+          break;
+        }
         case 'shop-open-thread': response = createThread(user, body); break;
         case 'shop-message': {
           const current = thread(body.id, user);
@@ -404,7 +420,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return customerReply({ user, input, data: undefined, reply, say });
   }
 
-  return { api, product, productsList, publicItem, isLive, activePromo, starsQuote, promoText, deepLink,
+  return { api, updates, product, productsList, publicItem, isLive, activePromo, starsQuote, promoText, deepLink,
     verifyCheckout, recordPayment, recordRefund, notifyPaid, customerReply, sellerReply };
 }
 
