@@ -11,11 +11,12 @@ function startChat(p) {
   panel.append(form);
 }
 function threadList(body, rows) {
-  body.append(pageHeading(['owner','sales'].includes(state.workspace)?'workspaceAllMessages':'workspacePersonalMessages', 'messagesDescription', button('contact', () => startChat(), true)));
+  const staff=['owner','sales'].includes(state.workspace);
+  body.append(pageHeading(staff?'workspaceAllMessages':'workspacePersonalMessages', 'messagesDescription', staff?button('refresh',()=>navigate('messages',state.currentFilter)):button('contact', () => startChat(), true)));
   const tools = element('div', undefined, 'shop-actions shop-page-tools');
   if (state.currentFilter) tools.append(button('allRecords', () => navigate('messages')));
-  tools.append(button('refresh', () => navigate('messages', state.currentFilter)));
-  body.append(tools);
+  if(!staff)tools.append(button('refresh', () => navigate('messages', state.currentFilter)));
+  if(tools.childElementCount)body.append(tools);
   if (!rows.length) {
     body.append(emptyState('noChatsTitle', 'noChatsHelp', button('browseApps', () => navigate('shop'))));
     return;

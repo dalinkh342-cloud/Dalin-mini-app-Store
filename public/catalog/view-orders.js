@@ -75,7 +75,7 @@ function myAppsPage(body, rows) {
     if (row.app?.stars && ['date_unknown', 'subscription_current', 'subscription_expired'].includes(row.status)) {
       options.append(button('subscriptionRenew', async () => (await import('./view-shop.js')).invoiceForm(row.app, row.company)));
     }
-    options.append(button('orders', () => navigate('orders')), button('contact', async () => (await import('./view-chat.js')).startChat(row.app || undefined)));
+    options.append(button('contact', async () => (await import('./view-chat.js')).startChat(row.app || undefined)));
     card.append(options); grid.append(card);
   }
   body.append(grid);
@@ -89,8 +89,8 @@ function profilePage(body,data){
     const item=element('div',undefined,'shop-note');item.append(element('strong',String(value)),element('small',t(key)));stats.append(item);
   }
   const actions=element('div',undefined,'shop-actions');
-  actions.append(button('myApps',()=>navigate('myApps'),true),button('orders',()=>navigate('orders')),button('messages',()=>navigate('messages')));
-  actions.append(button('helpCenter',async()=> (await import('./view-help.js')).helpPage()));
+  // The persistent bottom navigation already provides My Apps, Orders and Messages.
+  actions.append(button('helpCenter',async()=> (await import('./view-help.js')).helpPage(),true),button('requests',async()=>{await api('mine',{},true);tg.close();}));
   card.append(stats,actions);body.append(card);
 }
 export { ordersPage, myAppsPage, profilePage };
