@@ -8,6 +8,7 @@ const files = {
   '': ['index.html', 'text/html; charset=utf-8'],
   'catalog.css': ['catalog.css', 'text/css; charset=utf-8'],
   'catalog.js': ['catalog.js', 'text/javascript; charset=utf-8'],
+  'owner-dashboard.js': ['owner-dashboard.js', 'text/javascript; charset=utf-8'],
   'shop-ui.js': ['shop-ui.js', 'text/javascript; charset=utf-8'],
   'shop-ui.css': ['shop-ui.css', 'text/css; charset=utf-8'],
   'staffday.webp': ['staffday.webp', 'image/webp'],
@@ -111,7 +112,7 @@ export function catalogHandler({ config, bot }) {
       res.writeHead(200, {
         'Content-Type': type,
         'Content-Length': content.length,
-        'Cache-Control': path && !path.startsWith('shop-ui.') ? 'public, max-age=3600' : 'no-cache',
+        'Cache-Control': path && !path.startsWith('shop-ui.') && path !== 'owner-dashboard.js' ? 'public, max-age=3600' : 'no-cache',
         'Content-Security-Policy': "default-src 'none'; script-src 'self' https://telegram.org; style-src 'self'; img-src 'self' https:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://web.telegram.org",
       });
       res.end(req.method === 'HEAD' ? undefined : content);

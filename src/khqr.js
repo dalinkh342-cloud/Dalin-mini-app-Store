@@ -203,7 +203,7 @@ export async function runKhqrJob({ store, config, shop, now = Date.now, provider
     const current = store.get('shop_orders', order.id);
     if (current?.status === 'pending') {
       const state = status === 'paid' ? 'paid' : status === 'pending' ? 'expired' : 'review';
-      const next = store.save('shop_orders', { ...current, status: state, updated: time }, time);
+      const next = store.save('shop_orders', { ...current, status: state, ...(state === 'paid' ? { paidAt: time } : {}), updated: time }, time);
       store.forget('shop_qr', order.id);
       if (state === 'paid') shop.notifyPaid(next);
       if (state === 'review') store.queue('telegram', 'shop-qr-review:' + order.id, {
