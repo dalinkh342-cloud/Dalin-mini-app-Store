@@ -1,0 +1,2 @@
+# V4.1 final product review
+Source-level UX cleanup: remove repeated bottom-navigation shortcuts from Profile and My Apps; retain Help Center and relocate legacy trial requests to Profile; staff inbox does not initiate customer-side chats and has one refresh action; promotions accessible through Marketing rather than mixed into owner dashboard. Existing backend and data untouched. Retain existing logo/mascot assets. Real-device visual approval and production payment, entitlement, backup and security gates remain open.

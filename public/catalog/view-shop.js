@@ -105,9 +105,7 @@ function shopPage(body) {
   search.addEventListener('input', () => { query = search.value; draw(); });
 
   platforms.addEventListener('change', () => { platform = platforms.value; draw(); });
-  const buttons = element('div', undefined, 'shop-actions shop-help-actions');
-  buttons.append(button('requests', gotoBot()));
-  body.append(controls, title, grid, element('p', t('marketOpenHintV3'), 'shop-muted'), buttons); draw();
+  body.append(controls, title, grid, element('p', t('marketOpenHintV3'), 'shop-muted')); draw();
 }
 function mediaImage(src,cls,alt=''){
   const img=element('img',undefined,cls);img.src=src;img.alt=alt;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.hidden=true;return img;

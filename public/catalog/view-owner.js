@@ -19,7 +19,7 @@ function ownerPage(body, data) {
     const group=element('div',undefined,'shop-actions');group.append(...actions);box.append(group);tools.append(box);
   }
   section('premiumCatalog',[button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
-  section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true)]);
+  section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true),button('promos',()=>promotionsPage(data))]);
   section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
   section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)),button('reportTitle',async()=> (await import('./view-reports.js')).reportPage(true))]);
   section('monitorTitle',[button('monitorTitle',async()=> (await import('./view-monitor.js')).monitorPage())]);
@@ -39,7 +39,10 @@ function ownerPage(body, data) {
     card.append(row);
     body.append(card);
   }
-  body.append(element('h2', t('promos'), 'shop-section-title'), element('p', data.channel || msg('channel_unconfigured'), 'shop-muted'));
+}
+function promotionsPage(data){
+  const body=sheet('promos');
+  body.append(element('p', data.channel || msg('channel_unconfigured'), 'shop-muted'));
   if (data.stars) body.append(button('promoAdd', () => promotionForm(data.products), true));
   for (const p of data.promotions) {
     const card = element('article', undefined, 'shop-row shop-record');
