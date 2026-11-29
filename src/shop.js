@@ -322,7 +322,50 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return true;
   }
 
-  function api(user, body) {
+  const reviewId = (user, key) => key + ':' + user;
+  const verified = (user, key, orders = store.all('shop_orders')) => orders.some(o => o.buyer === user && o.product === key && o.status === 'delivered');
+  const safeReview = r => ({ rating: r.rating, comment: r.comment, updated: r.updated });
+  function reviewPage(user, key) {
+    if (!keyPattern.test(key || '') || !isLive(key)) return failure('not_found', 404);
+    const orders = store.all('shop_orders');
+    const own = store.get('shop_reviews', reviewId(user,key));
+    const rows = store.all('shop_reviews').filter(r => r.product === key && r.state === 'approved' && verified(r.user,key,orders));
+    return result({ count: rows.length, average: rows.length ? Math.round(rows.reduce((n,r)=>n+r.rating,0)/rows.length*10)/10 : null,
+      reviews: rows.sort((a,b)=>b.updated-a.updated).slice(0,50).map(safeReview),
+      eligible: verified(user,key,orders), own: own ? {...safeReview(own), state: own.state, revision:own.revision} : null });
+  }
+  function saveReview(user, body) {
+    const key = body.product;
+    if (!keyPattern.test(key || '') || !isLive(key) || !verified(user,key)) return failure('review_not_eligible',403);
+    if (!Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5 || typeof body.comment !== 'string' || body.comment.trim().length > 500) return failure('review_invalid');
+    const id = reviewId(user,key), old = store.get('shop_reviews',id);
+    if ((old?.revision || 0) !== body.revision) return failure('review_conflict',409);
+    const row = store.save('shop_reviews',{id, user, product:key, rating:body.rating, comment:body.comment.trim(), state:'pending', created:old?.created || now(), updated:now(), revision:(old?.revision || 0)+1},now());
+    return result({...safeReview(row),state:row.state,revision:row.revision});
+  }
+  function moderateReview(user, body) {
+    if (typeof body.id !== 'string' || !['approved','hidden'].includes(body.state)) return failure('review_invalid');
+    const row = store.get('shop_reviews',body.id);
+    if (!row) return failure('not_found',404);
+    if (row.revision !== body.revision || (body.state === 'approved' && (!isLive(row.product) || !verified(row.user,row.product)))) return failure('review_conflict',409);
+    const saved = store.save('shop_reviews',{...row,state:body.state,moderatedBy:user,moderatedAt:now(),revision:row.revision+1},now());
+    return result({state:saved.state,revision:saved.revision});
+  }
+  function api(user, body, profile = {}) {
+    if (body.action === 'shop-profile') {
+      const orders = store.all('shop_orders').filter(o=>o.buyer===user);
+      const reviews = store.all('shop_reviews').filter(r=>r.user===user);
+      return result({name:[profile.first_name,profile.last_name].filter(x=>typeof x==='string').join(' ').slice(0,128),
+        language:language(user), orders:orders.length, apps:new Set(orders.filter(o=>o.status==='delivered').map(o=>o.product)).size,
+        awaiting:orders.filter(o=>o.status==='paid').length, reviews:reviews.length});
+    }
+    if (body.action === 'shop-reviews') return reviewPage(user,body.product);
+    if (body.action === 'shop-review-admin') {
+      if (!owner(user)) return failure('forbidden',403);
+      const orders = store.all('shop_orders');
+      return result(store.all('shop_reviews').sort((a,b)=>(Number(b.state==='pending')-Number(a.state==='pending'))||b.updated-a.updated).slice(0,100)
+        .map(r=>({...safeReview(r),id:r.id,product:r.product,name:productName(product(r.product)),state:r.state,revision:r.revision,eligible:isLive(r.product)&&verified(r.user,r.product,orders)})));
+    }
     if (body.action === 'shop-session') {
       if (!seller(user)) {
         const time = now();
@@ -387,7 +430,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -397,6 +440,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
       let response;
       switch (body.action) {
+        case 'shop-review-save': response = saveReview(user,body); break;
+        case 'shop-review-moderate': response = moderateReview(user,body); break;
         case 'shop-product-save': response = saveProduct(body, user); break;
         case 'shop-promo-save': response = makePromo(body, user); break;
         case 'shop-promo-publish': response = publishPromo(body.id); break;

@@ -157,3 +157,31 @@ test('platform links are owner-managed, validated and never expose legacy trial 
   assert.equal(listing().androidUrl,'');
   assert.equal(listing().webUrl,input.webUrl);
 });
+
+test('customer profiles and moderated verified reviews isolate personal data',t=>{
+  const {store,call,now,shop}=setup(t);
+  const order={id:'DS-2101',buyer:'3',status:'delivered',product:'fleetday',name:'FleetDay',company:'Acme',method:'stars',amount:500,created:now(),updated:now()};
+  store.save('shop_orders',order,now());
+  const profile=shop.api('3',{action:'shop-profile'},{first_name:'Demo',last_name:'User'}).body;
+  assert.equal(profile.name,'Demo User');assert.equal(profile.apps,1);assert.equal(call('4','shop-profile').body.orders,0);
+  const input={product:'fleetday',rating:4,comment:'Helpful',revision:0};
+  assert.equal(call('4','shop-review-save',input).status,403);
+  assert.equal(call('3','shop-review-save',{...input,rating:6}).status,400);
+  assert.equal(call('3','shop-review-save',input).status,200);
+  assert.equal(call('3','shop-review-save',input).status,409);
+  assert.equal(call('4','shop-reviews',{product:'fleetday'}).body.count,0);
+  assert.equal(call('4','shop-review-admin').status,403);
+  const r=call('1','shop-review-admin').body[0];
+  assert.equal(call('3','shop-review-moderate',{id:r.id,state:'approved',revision:r.revision}).status,403);
+  assert.equal(call('1','shop-review-moderate',{id:r.id,state:'approved',revision:r.revision}).status,200);
+  const publicView=call('4','shop-reviews',{product:'fleetday'}).body;
+  assert.equal(publicView.average,4);assert.equal(publicView.count,1);
+  assert.deepEqual(Object.keys(publicView.reviews[0]).sort(),['comment','rating','updated']);
+  const own=call('3','shop-reviews',{product:'fleetday'}).body.own;
+  assert.equal(call('3','shop-review-save',{...input,rating:5,revision:own.revision}).status,200);
+  assert.equal(call('4','shop-reviews',{product:'fleetday'}).body.count,0);
+  const edited=call('1','shop-review-admin').body[0];
+  assert.equal(call('1','shop-review-moderate',{id:edited.id,state:'approved',revision:edited.revision}).status,200);
+  store.save('shop_orders',{...order,status:'refunded'},now());
+  assert.equal(call('4','shop-reviews',{product:'fleetday'}).body.count,0);
+});
