@@ -16,3 +16,28 @@ body,.app-bar{background:var(--shop-bg);color:var(--shop-text)}.app-bar{border-c
 @keyframes owner-grow{from{transform:scaleY(0)}}@keyframes owner-fill{from{transform:scaleX(0)}}
 @media(max-width:570px){.owner-body{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.owner-bar,.owner-meter span{animation:none}}
+
+.shop-update-products {
+  min-width: 0;
+  margin: 8px 0 12px;
+  padding: 0 10px;
+  border: 1px solid var(--shop-line);
+  border-radius: 11px;
+}
+.shop-update-products legend { padding-inline: 4px; font-weight: 650; }
+.shop-update-products label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 42px;
+  cursor: pointer;
+}
+.shop-update-products label + label { border-top: 1px solid var(--shop-line); }
+.shop-update-products input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 20px;
+  accent-color: var(--shop-brand);
+}

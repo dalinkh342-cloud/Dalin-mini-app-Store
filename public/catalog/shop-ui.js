@@ -13,6 +13,12 @@ const dictionary = {
   updateTo: ['ផ្ញើទៅ', 'Send to'],
   updateSubscribers: ['អ្នកជាវដំណឹងផលិតផល', 'Product subscribers'],
   updateChannel: ['Telegram Channel', 'Telegram channel'],
+  updateAllProducts: ['ជ្រើសផលិតផលទាំងអស់', 'Select all products'],
+  updateChooseProducts: ['សូមធីកផលិតផលយ៉ាងតិចមួយ។', 'Select at least one product.'],
+  updateChannelLink: ['តំណ Telegram Channel (ជាជម្រើស)', 'Telegram channel link (optional)'],
+  updateOpenChannel: ['បើក Channel', 'Open channel'],
+  updateChannelDestinationHint: ['តំណសាធារណៈកំណត់ Channel ដែល Bot នឹងផ្សាយទៅ។ សម្រាប់តំណអញ្ជើញឯកជន ការផ្សាយប្រើ Channel ដែលបានកំណត់ក្នុងប្រព័ន្ធ។', 'A public link sets the channel to publish to. Private invite links use the channel configured for the bot.'],
+  updateChannelSubscriberHint: ['ភ្ជាប់ប៊ូតុងបើក Channel ជាមួយសារដែលផ្ញើទៅអ្នកជាវ។', 'Attach an Open channel button to the message sent to subscribers.'],
   updateFormat: ['ទម្រង់ដំណឹង', 'Update format'],
   updateText: ['អត្ថបទ', 'Text only'],
   updateBanner: ['រូបបដា Dalin Mini Apps', 'Dalin Mini Apps banner'],
@@ -82,7 +88,7 @@ const dictionary = {
 };
 const errors = {
   update_no_audience: dictionary.updateNoAudience,
-  update_invalid: ['សូមពិនិត្យផលិតផល និងប្រវែងសារ។', 'Check the product and message length.'],
+  update_invalid: ['សូមពិនិត្យផលិតផល តំណ Telegram Channel និងប្រវែងសារ។', 'Check the products, Telegram channel link, and message length.'],
   update_unavailable: ['សេចក្តីព្រាងនេះលែងអាចផ្ញើបាន។ សូមបង្កើតសារថ្មី។', 'This draft can no longer be sent. Compose a new update.'],
   update_audience_changed: dictionary.updateChanged,
   promo_stale: ['មានប្រូម៉ូសិនសកម្ម ឬតម្លៃដើមបានផ្លាស់ប្តូរ។', 'An offer is active or the original price has changed.'],
@@ -411,17 +417,27 @@ function updateSummary(row) {
 }
 function updateForm(products) {
   const panel = sheet('updateCompose');
-  const label = element('label', t('products'));
-  const choices = element('select');
-  choices.required = true;
-  choices.name = 'product';
-  for (const product of products.filter(item => item.status === 'live')) {
-    const option = element('option', product.name);
-    option.value = product.id;
-    choices.append(option);
+  const available = products.filter(item => item.status === 'live');
+  if (!available.length) { panel.append(element('p', t('empty'))); return; }
+  const choices = element('fieldset', undefined, 'shop-update-products');
+  choices.append(element('legend', t('products')));
+  function checkbox(title, value) {
+    const label = element('label');
+    const input = element('input');
+    input.type = 'checkbox';
+    input.value = value;
+    label.append(input, document.createTextNode(title));
+    choices.append(label);
+    return input;
   }
-  if (!choices.options.length) { panel.append(element('p', t('empty'))); return; }
-  label.append(choices);
+  const all = checkbox(t('updateAllProducts'), '');
+  const checks = available.map(item => checkbox(item.name, item.id));
+  all.onchange = () => checks.forEach(input => { input.checked = all.checked; });
+  choices.addEventListener('change', event => {
+    if (event.target === all) return;
+    all.checked = checks.every(input => input.checked);
+    all.indeterminate = !all.checked && checks.some(input => input.checked);
+  });
   const form = element('form');
   function selectField(title, name, options) {
     const label = element('label', t(title)), select = element('select');
@@ -435,6 +451,16 @@ function updateForm(products) {
     return label;
   }
   const destination = selectField('updateTo', 'destination', [['subscribers', 'updateSubscribers'], ['channel', 'updateChannel']]);
+  const channelLink = field('updateChannelLink', 'channelLink', {
+    type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
+  });
+  const channelHelp = element('small', undefined, 'shop-muted');
+  const destinationInput = destination.querySelector('select');
+  function describeChannelLink() {
+    channelHelp.textContent = t(destinationInput.value === 'channel' ? 'updateChannelDestinationHint' : 'updateChannelSubscriberHint');
+  }
+  destinationInput.addEventListener('change', describeChannelLink);
+  describeChannelLink();
   const format = selectField('updateFormat', 'media', [['text', 'updateText'], ['banner', 'updateBanner']]);
   const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
   const input = message.querySelector('textarea');
@@ -449,9 +475,11 @@ function updateForm(products) {
   }
   select.addEventListener('change', validateMessage);
   input.addEventListener('input', validateMessage);
-  form.append(label, destination, format, message, hint);
+  form.append(choices, destination, channelLink, channelHelp, format, message, hint);
   formButton(form, 'preview', async data => {
-    const row = await api('shop-update-save', data, true);
+    const selected = checks.filter(input => input.checked).map(input => input.value);
+    if (!selected.length) throw new Error('updateChooseProducts');
+    const row = await api('shop-update-save', { ...data, products: selected }, true);
     updatePreview(row, products);
   });
   panel.append(form);
@@ -469,9 +497,21 @@ function updatePreview(row, products) {
   }
   const destination = isChannel ? t('updateChannel') + (row.channel ? ' · ' + row.channel : '') :
     t('updateSubscribers') + ' · ' + row.audience;
-  panel.append(element('pre', row.name + '\n\n' + row.text, 'shop-pre'),
-    element('p', t('updateTo') + ' · ' + destination, 'shop-muted'),
-    button('updateHistory', () => updateCenter(products)));
+  panel.append(element('pre', (row.heading || row.name) + '\n\n' + row.text, 'shop-pre'));
+  if (row.products?.length > 1) panel.append(element('p', t('products') + ' · ' + row.name, 'shop-muted'));
+  panel.append(element('p', t('updateTo') + ' · ' + destination, 'shop-muted'));
+  if (row.channelLink) {
+    const link = element('a', t('updateOpenChannel'));
+    link.href = row.channelLink;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (typeof tg?.openTelegramLink === 'function') link.onclick = event => {
+      event.preventDefault();
+      tg.openTelegramLink(row.channelLink);
+    };
+    panel.append(element('p', row.channelLink, 'shop-note'), link);
+  }
+  panel.append(button('updateHistory', () => updateCenter(products)));
   if (row.state !== 'draft') {
     panel.append(element('p', updateSummary(row), 'shop-muted'));
     return;

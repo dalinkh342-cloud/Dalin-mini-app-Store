@@ -3,52 +3,83 @@ import { randomBytes } from 'node:crypto';
 const PRODUCT = /^[a-z][a-z0-9-]{1,23}$/;
 const ID = /^[a-f0-9]{16}$/;
 const subscription = (product, user) => product + ':' + user;
+const productIds = row => row.products || [row.product];
+const heading = row => productIds(row).length === 1 ? row.name : 'Dalin Mini Apps';
+const channelLinkPattern = /^https:\/\/t\.me\/(@?[a-z][a-z0-9_]{4,31}|\+[a-z0-9_-]+|joinchat\/[a-z0-9_-]+)\/?$/i;
+// Telegram service routes can look like public usernames.
+const serviceRoutes = new Set(['share', 'proxy', 'login', 'addstickers', 'addemoji', 'addtheme', 'boost', 'giftcode', 'invoice', 'setlanguage']);
+function parseChannelLink(value) {
+  const path = value.length <= 160 && channelLinkPattern.exec(value)?.[1];
+  if (!path || serviceRoutes.has(path.replace(/^@/, '').toLowerCase())) return null;
+  const invite = path.startsWith('+') || path.includes('/');
+  const handle = path.replace(/^@/, '');
+  return { url: 'https://t.me/' + (handle.includes('/') ? 'joinchat/' + handle.split('/')[1] : handle), target: invite ? '' : '@' + handle };
+}
 
 export function createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin, channel }) {
-  const audience = key => store.all('shop_update_subs').filter(row => row.product === key && row.enabled);
+  const audience = draft => {
+    const selected = new Set(productIds(draft).filter(key => product(key)?.status === 'live'));
+    return [...new Set(store.all('shop_update_subs')
+      .filter(row => row.enabled && selected.has(row.product))
+      .map(row => row.user))];
+  };
+  const canSend = draft => productIds(draft).every(key => product(key)?.status === 'live') &&
+    (productIds(draft).length > 1 || product(draft.product)?.name === draft.name);
+  const channelFor = row => row.channelTarget || channel || '';
   const url = key => deepLink('updates_' + key);
   const banner = catalogOrigin ? catalogOrigin + '/catalog/welcome.jpg' : '';
   const view = row => ({
     ...row,
-    audience: row.destination === 'channel' ? null : row.state === 'draft' ? audience(row.product).length : row.total,
-    channel: row.destination === 'channel' ? channel || '' : undefined,
+    audience: row.destination === 'channel' ? null : row.state === 'draft' ? audience(row).length : row.total,
+    channel: row.destination === 'channel' ? row.postedChannel || channelFor(row) : undefined,
+    heading: heading(row),
     testStatus: row.testDelivery ? store.get('shop_update_deliveries', row.testDelivery)?.state : undefined,
-    subscribeUrl: row.destination !== 'channel' && product(row.product)?.status === 'live' ? url(row.product) : '',
+    subscribeUrl: row.destination === 'channel' ? '' :
+      productIds(row).length > 1 ? deepLink('updates-all') : product(row.product)?.status === 'live' ? url(row.product) : '',
   });
 
   function saveDraft(body) {
-    const selected = typeof body.product === 'string' && PRODUCT.test(body.product) && product(body.product);
+    const keys = body.products ?? [body.product];
+    if (!Array.isArray(keys) || !keys.length || keys.some(key => typeof key !== 'string' || !PRODUCT.test(key))) return null;
+    const selected = [...new Set(keys)].map(product);
+    if (selected.some(item => item?.status !== 'live')) return null;
+    const channelLink = typeof body.channelLink === 'string' ? body.channelLink.trim() : '';
+    const channelInfo = channelLink ? parseChannelLink(channelLink) : null;
+    if (channelLink && !channelInfo) return null;
     const message = typeof body.text === 'string' ? body.text.trim() : '';
     const destination = body.destination ?? 'subscribers';
     const media = body.media ?? 'text';
-    if (!selected || selected.status !== 'live' || !message || message.length > 2400 ||
-        !['subscribers', 'channel'].includes(destination) || !['text', 'banner'].includes(media) ||
-        (media === 'banner' && (!banner || selected.name.length + 2 + message.length > 1024))) return null;
-    return view(store.save('shop_updates', {
-      id: randomBytes(8).toString('hex'), product: selected.id, name: selected.name,
-      text: message, destination, photo: media === 'banner' ? banner : '', state: 'draft', created: now(),
-    }, now()));
+    if (!message || message.length > 2400 ||
+        !['subscribers', 'channel'].includes(destination) || !['text', 'banner'].includes(media)) return null;
+    const draft = {
+      id: randomBytes(8).toString('hex'), product: selected[0].id, products: selected.map(item => item.id),
+      name: selected.map(item => item.name).join(', '), text: message, destination,
+      channelLink: channelInfo?.url || '', channelTarget: destination === 'channel' ? channelInfo?.target || '' : '',
+      photo: media === 'banner' ? banner : '', state: 'draft', created: now(),
+    };
+    if (media === 'banner' && (!banner || heading(draft).length + 2 + message.length > 1024)) return null;
+    return view(store.save('shop_updates', draft, now()));
   }
 
   function queue(id, expected) {
     const draft = typeof id === 'string' && ID.test(id) && store.get('shop_updates', id);
     if (!draft) return ['not_found', 404];
     if (draft.state !== 'draft') return [null, view(draft)];
-    const selected = product(draft.product);
-    if (selected?.status !== 'live' || selected.name !== draft.name) return ['update_unavailable', 409];
+    if (!canSend(draft)) return ['update_unavailable', 409];
     const isChannel = draft.destination === 'channel';
-    if (isChannel && !channel) return ['channel_unconfigured', 409];
-    const recipients = isChannel ? [{ user: channel }] : audience(draft.product);
+    const targetChannel = isChannel ? channelFor(draft) : '';
+    if (isChannel && !targetChannel) return ['channel_unconfigured', 409];
+    const recipients = isChannel ? [targetChannel] : audience(draft);
     if (!recipients.length) return ['update_no_audience', 409];
     if (expected !== (isChannel ? null : recipients.length)) return ['update_audience_changed', 409];
     const time = now();
     const current = store.save('shop_updates', {
-      ...draft, state: 'queued', total: recipients.length, remaining: recipients.length,
+      ...draft, ...(isChannel ? { postedChannel: targetChannel } : {}), state: 'queued', total: recipients.length, remaining: recipients.length,
       sent: 0, failed: 0, skipped: 0, uncertain: 0, queuedAt: time,
     }, time);
-    for (const row of recipients) {
-      const target = id + ':' + row.user;
-      store.save('shop_update_deliveries', { id: target, campaign: id, user: row.user, ...(isChannel ? { channel } : {}), state: 'queued' }, time);
+    for (const user of recipients) {
+      const target = id + ':' + user;
+      store.save('shop_update_deliveries', { id: target, campaign: id, user, ...(isChannel ? { channel: targetChannel } : {}), state: 'queued' }, time);
       store.queue('shop-update', 'shop-update:' + target, { id: target }, time);
     }
     return [null, view(current)];
@@ -57,9 +88,7 @@ export function createShopUpdates({ store, product, productsList, language, owne
   function queueTest(id, user) {
     const draft = typeof id === 'string' && ID.test(id) && store.get('shop_updates', id);
     if (!draft) return ['not_found', 404];
-    if (draft.state !== 'draft') return ['update_unavailable', 409];
-    const selected = product(draft.product);
-    if (selected?.status !== 'live' || selected.name !== draft.name) return ['update_unavailable', 409];
+    if (draft.state !== 'draft' || !canSend(draft)) return ['update_unavailable', 409];
     if (draft.testDelivery) return [null, view(draft)];
     const time = now();
     const target = id + ':test';
@@ -73,7 +102,7 @@ export function createShopUpdates({ store, product, productsList, language, owne
     const tr = (km, en) => english ? en : km;
     const matches = /^\/start(?:@\w+)?\s+updates_([a-z][a-z0-9-]{1,23})$/.exec(input);
     const changed = /^upd-(on|off):([a-z][a-z0-9-]{1,23})$/.exec(data || '');
-    const list = /^\/updates(?:@\w+)?$/.test(input);
+    const list = /^(?:\/updates(?:@\w+)?|\/start(?:@\w+)?\s+updates-all)$/.test(input);
     const stop = /^\/stopupdates(?:@\w+)?$/.test(input);
     if (!matches && !changed && !list && !stop) return false;
     if (stop) {
@@ -149,14 +178,22 @@ export async function runShopUpdate({ store, bot, telegram, now }, job) {
 
   // A crash after the request left the process can leave a message already delivered.
   if (delivery.state === 'sending') return finish('uncertain');
-  if (!bot.shop.isLive(update.product) ||
-      (!delivery.test && !delivery.channel && !bot.shop.updates.isSubscribed(update.product, delivery.user))) return finish('skipped');
+  const keys = productIds(update);
+  const allLive = () => keys.every(key => bot.shop.isLive(key));
+  if (!allLive() || (!delivery.test && !delivery.channel &&
+      !keys.some(key => bot.shop.updates.isSubscribed(key, delivery.user)))) return finish('skipped');
 
   const channelLayout = update.destination === 'channel';
   const english = !channelLayout && store.get('preferences', delivery.user)?.language === 'en';
-  const link = bot.shop.deepLink(update.product);
-  const buttons = link ? [[{ text: english ? 'View product' : 'មើលផលិតផល', url: link }]] : [];
-  if (!channelLayout) buttons.push([{ text: english ? 'Stop these updates' : 'ឈប់ទទួលដំណឹង', callback_data: 'upd-off:' + update.product }]);
+  const multiple = keys.length > 1;
+  const link = bot.shop.deepLink(multiple ? 'catalog' : update.product);
+  const buttons = link ? [[{ text: 'Open', url: link }]] : [];
+  if (update.channelLink) buttons.push([{ text: channelLayout || english ? 'Open channel' : 'បើក Channel', url: update.channelLink }]);
+  if (!channelLayout) {
+    const manage = bot.shop.deepLink('updates-all');
+    if (multiple && manage) buttons.push([{ text: english ? 'Manage updates' : 'គ្រប់គ្រងការទទួលដំណឹង', url: manage }]);
+    if (!multiple) buttons.push([{ text: english ? 'Stop these updates' : 'ឈប់ទទួលដំណឹង', callback_data: 'upd-off:' + update.product }]);
+  }
   const retry = error => {
     store.transaction(() => {
       store.save('shop_update_deliveries', { ...delivery, state: 'queued' }, now());
@@ -166,7 +203,7 @@ export async function runShopUpdate({ store, bot, telegram, now }, job) {
     });
   };
   if (delivery.channel) {
-    if (delivery.channel !== bot.shop.updates.channel) return finish('skipped');
+    if (delivery.channel !== (update.channelTarget || bot.shop.updates.channel)) return finish('skipped');
     try {
       const chat = await telegram('getChat', { chat_id: delivery.channel }, { timeout: 8000 });
       if (chat?.type !== 'channel') return finish('failed');
@@ -174,10 +211,10 @@ export async function runShopUpdate({ store, bot, telegram, now }, job) {
       if ((!error.status || error.status >= 500 || error.status === 429) && job.attempts < 5) return retry(error);
       return finish('failed');
     }
-    if (!bot.shop.isLive(update.product)) return finish('skipped');
+    if (!allLive()) return finish('skipped');
   }
   store.save('shop_update_deliveries', { ...delivery, state: 'sending' }, now());
-  const text = update.name + '\n\n' + update.text;
+  const text = heading(update) + '\n\n' + update.text;
   const message = update.photo ? { photo: update.photo, caption: text } :
     { text, link_preview_options: { is_disabled: true } };
   try {
