@@ -11,7 +11,7 @@ function startChat(p) {
   panel.append(form);
 }
 function threadList(body, rows) {
-  body.append(pageHeading('messages', 'messagesDescription', button('contact', () => startChat(), true)));
+  body.append(pageHeading(['owner','sales'].includes(state.workspace)?'workspaceAllMessages':'workspacePersonalMessages', 'messagesDescription', button('contact', () => startChat(), true)));
   const tools = element('div', undefined, 'shop-actions shop-page-tools');
   if (state.currentFilter) tools.append(button('allRecords', () => navigate('messages')));
   tools.append(button('refresh', () => navigate('messages', state.currentFilter)));
@@ -48,7 +48,7 @@ async function openThread(id) {
   }
   const actions = element('div', undefined, 'shop-actions');
   actions.append(button('refresh', () => openThread(id)));
-  if (state.session.seller && data.thread.status === 'open') actions.append(button('closeThread', async () => {
+  if (state.session.seller && ['owner','sales'].includes(state.workspace) && data.thread.status === 'open') actions.append(button('closeThread', async () => {
     if (!await confirmAction(t('confirmCloseThread'))) return;
     await api('shop-close-thread', { id }, true);
     await openThread(id);

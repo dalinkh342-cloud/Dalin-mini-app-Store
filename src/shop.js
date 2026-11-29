@@ -59,7 +59,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     method: 'sendMessage', body: { chat_id: chat, text, reply_markup, link_preview_options: { is_disabled: true } },
   }, now());
   const deepLink = payload => config.botUsername ? 'https://t.me/' + config.botUsername + '?start=' + payload : '';
-  const product = id => store.get('shop_products', id) || defaults.find(row => row.id === id);
+  const product = id => typeof id === 'string' && keyPattern.test(id) ? (store.get('shop_products', id) || defaults.find(row => row.id === id)) : undefined;
   const productsList = () => {
     const rows = new Map(defaults.map(row => [row.id, row]));
     for (const row of store.all('shop_products')) rows.set(row.id, row);
@@ -176,10 +176,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return result(store.save('shop_promos', { ...p, state: 'ended', ended: now() }, now()));
   }
 
-  function thread(id, user) {
+  function thread(id, user, scope) {
     if (!threadPattern.test(id || '')) return null;
     const current = store.get('shop_threads', id);
-    return current && (current.buyer === user || seller(user)) ? current : null;
+    return current && (current.buyer === user || (scope !== 'own' && seller(user))) ? current : null;
   }
 
   function createThread(user, body) {
@@ -448,13 +448,13 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       })), channel: config.promotionsChat || '', stars: !!config.stars });
     }
     if (body.action === 'shop-threads') {
-      const unanswered = body.filter === 'unanswered' && seller(user) ? unansweredThreadIds(store) : null;
-      return result(store.all('shop_threads').filter(t => (t.buyer === user || seller(user)) &&
+      const unanswered = body.scope !== 'own' && body.filter === 'unanswered' && seller(user) ? unansweredThreadIds(store) : null;
+      return result(store.all('shop_threads').filter(t => (t.buyer === user || (body.scope !== 'own' && seller(user))) &&
         (!unanswered || unanswered.has(t.id)))
         .sort((a, b) => b.updated - a.updated).slice(0, 100));
     }
     if (body.action === 'shop-thread') {
-      const current = thread(body.id, user);
+      const current = thread(body.id, user, body.scope);
       if (!current) return failure('not_found', 404);
       return result({ thread: current, messages: store.all('shop_messages').filter(m => m.thread === current.id).slice(-100) });
     }
@@ -475,7 +475,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     if (body.action === 'shop-orders') {
       const time = now();
-      const own = store.all('shop_orders').filter(o => (owner(user) || o.buyer === user) &&
+      const own = store.all('shop_orders').filter(o => ((body.scope !== 'own' && owner(user)) || o.buyer === user) &&
         (body.filter !== 'activation' || o.status === 'paid') &&
         (body.filter !== 'pending' || shopOrderNeedsPayment(o, time)));
       return result(own.sort((a, b) => b.created - a.created).slice(0, 100).map(o => ({
@@ -488,7 +488,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
-      if (!/^[a-f0-9-]{36}$/i.test(requestId || '')) return failure('request_invalid');
+      if (typeof requestId !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId)) return failure('request_invalid');
       const receiptKey = user + ':' + requestId;
       const previous = store.get('shop_requests', receiptKey);
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
@@ -519,13 +519,13 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         }
         case 'shop-open-thread': response = createThread(user, body); break;
         case 'shop-message': {
-          const current = thread(body.id, user);
+          const current = thread(body.id, user, body.scope);
           response = current ? writeThread(current, user, compact(body.text, 1600)) : failure('not_found', 404);
           break;
         }
         case 'shop-close-thread': {
-          const current = thread(body.id, user);
-          response = seller(user) && current ? result(store.save('shop_threads', { ...current, status: 'closed', updated: now() }, now())) : failure('forbidden', 403);
+          const current = thread(body.id, user, body.scope);
+          response = body.scope !== 'own' && seller(user) && current ? result(store.save('shop_threads', { ...current, status: 'closed', updated: now() }, now())) : failure('forbidden', 403);
           break;
         }
         case 'shop-buy': response = invoice(user, body.product, compact(body.company, 80)); break;

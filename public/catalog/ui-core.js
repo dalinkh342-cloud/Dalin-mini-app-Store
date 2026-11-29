@@ -5,6 +5,19 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  workspace: ['កន្លែងការងារ','Workspace'],
+  workspaceCustomer: ['អតិថិជន','Customer'],
+  workspaceDeveloper: ['អ្នកអភិវឌ្ឍ','Developer'],
+  workspaceOwner: ['ម្ចាស់ Marketplace','Owner'],
+  workspaceSales: ['ក្រុមលក់','Sales'],
+  workspacePersonalOrders: ['ការទិញរបស់ខ្ញុំ','My orders'],
+  workspaceAllOrders: ['ការបញ្ជាទិញទាំងអស់','All orders'],
+  workspacePersonalMessages: ['សាររបស់ខ្ញុំ','My messages'],
+  workspaceAllMessages: ['សារអតិថិជន','Customer inbox'],
+  workspaceSwitchHint: ['ជ្រើសកន្លែងការងារដើម្បីប្តូរមុខងារ។','Switch workspaces to access the relevant tools.'],
+  platformChoose: ['ជ្រើសប្រព័ន្ធបើកកម្មវិធី','Choose a platform'],
+  platformPublicHint: ['តំណកម្មវិធីសាធារណៈ','Public app links'],
+  marketOpenHintV3: ['ចុចព័ត៌មានសម្រាប់តម្លៃ និងការវាយតម្លៃ ឬ Open ដើម្បីបើកកម្មវិធី។','Use Details for pricing and reviews, or Open to launch an app.'],
   financeTitle:['ចំណូល និងកម្រៃជើងសារ','Revenue & commission'],
   financeNotice:['កំណត់ត្រា USD ដែល Owner ផ្ទៀងផ្ទាត់ដោយដៃ។ មិនភ្ជាប់ធនាគារ មិនផ្ទេរប្រាក់ និងមិនបើក Checkout ខាងក្រៅទេ។','Owner-recorded USD settlements only. No bank integration, money transfers or third-party checkout.'],
   financeGross:['ប្រាក់ដែលបានទទួល','Recorded cleared funds'],
@@ -276,7 +289,7 @@ const errors = {
   thread_closed: ['ការសន្ទនានេះបានបិទ។', 'This conversation has been closed.'],
   company_required: ['សូមបញ្ចូលឈ្មោះក្រុមហ៊ុន។', 'Enter a company name.'],
 };
-const state = { lang: 'km', session: undefined, currentFilter: undefined };
+const state = { lang: 'km', session: undefined, currentFilter: undefined, workspace:'customer' };
 let router;
 function installNavigation(render) { router = render; }
 function navigate(...args) { return router(...args); }
@@ -318,6 +331,7 @@ function button(label, call, primary = false) {
 }
 const requests = new Map();
 async function api(action, fields = {}, change = false) {
+  if (['shop-orders','shop-threads','shop-thread','shop-message','shop-close-thread'].includes(action)) fields={...fields,scope:state.workspace==='customer'||state.workspace==='developer'?'own':'staff'};
   const key = change ? JSON.stringify([action, fields]) : '';
   let requestId = requests.get(key);
   if (change && !requestId) {
