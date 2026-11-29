@@ -111,7 +111,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       { amount: regular, expires: null, promo: null };
   };
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, salesChat: config.salesChat, token: config.token });
+  const trialDaysFor=row=>!row.developerId&&Number.isInteger(row.manualTrialDays)&&row.manualTrialDays>=1&&row.manualTrialDays<=90?row.manualTrialDays:0;
   const publicItem = row => ({
+    manualTrialDays:trialDaysFor(row),
     updatesUrl: updates.url(row.id),
     ...(row.developerId ? { developerName:row.developerName, externalListing:true } : {}),
     ...presentationFor(row),shareUrl:deepLink(row.id+'_share'),
@@ -129,6 +131,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const imageUrl = https(compact(body.imageUrl, 701));
     const links = Object.fromEntries(platformKeys.map(key => [key, platformUrl(key, body[key] === undefined ? (old?.[key] || '') : body[key])]));
     if (Object.values(links).includes(null)) return failure('platform_link_invalid');
+    const manualTrialDays=body.manualTrialDays===undefined?(old?.manualTrialDays||0):body.manualTrialDays;
+    if(!Number.isInteger(manualTrialDays)||manualTrialDays<0||manualTrialDays>90||(manualTrialDays&&(old?.developerId||['staffday','luyvio','fleetday'].includes(id))))return failure('trial_invalid');
     const presentation=editPresentation(body.presentation,old,now());
     if(!presentation)return failure('presentation_invalid');
     const category = body.category === undefined ? categoryFor(old || { id }) : body.category;
@@ -154,7 +158,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       for (const p of promos().filter(p => p.product === id && p.expires > now() && ['queued', 'published'].includes(p.state))) endPromo(p.id);
     }
     const row = store.save('shop_products', {
-      id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, presentation, status: body.status,
+      id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, presentation, manualTrialDays, status: body.status,
       ...(old?.developerId ? {developerId:old.developerId,developerName:old.developerName,screenshots:old.screenshots,demoUrl:old.demoUrl,submissionId:old.submissionId} : {}),
       image: imageNames.has(old?.image) ? old.image : '', updated: now(), updatedBy: user,
       revision: (old?.revision || 0) + 1,
@@ -507,6 +511,15 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (!current) return failure('not_found', 404);
       return result({ thread: current, messages: store.all('shop_messages').filter(m => m.thread === current.id).slice(-100) });
     }
+    if(body.action==='shop-trials'){
+      const admin=body.scope==='staff';
+      if(admin&&!owner(user))return failure('forbidden',403);
+      return result(store.all('shop_trials').filter(r=>admin||r.buyer===user).sort((a,b)=>b.created-a.created).slice(0,100).map(r=>{
+        const app=product(r.product);
+        const status=r.status==='active'&&r.ends<=now()?'expired':r.status;
+        return {id:r.id,product:r.product,name:r.name,company:r.company,days:r.days,status,created:r.created,starts:r.starts||null,ends:r.ends||null,app:!admin&&app?.status==='live'?publicItem(app):null};
+      }));
+    }
     if (body.action === 'shop-my-apps') {
       const time = now();
       const own = store.all('shop_orders').filter(o => o.buyer === user &&
@@ -533,7 +546,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) && body.scope !== 'own' ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test', 'shop-destination-save', 'shop-destination-remove'];
+    const privileged = ['shop-trial-resolve','shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test', 'shop-destination-save', 'shop-destination-remove'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -551,6 +564,22 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         case 'shop-submission-moderate': response=moderateSubmission(user,body);break;
         case 'shop-review-save': response = saveReview(user,body); break;
         case 'shop-review-moderate': response = moderateReview(user,body); break;
+        case 'shop-trial-request': {
+          const app=product(body.product),company=compact(body.company,80);
+          if(!app||app.status!=='live'||!trialDaysFor(app)||!company){response=failure('trial_invalid');break;}
+          const normalized=company.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+          if(store.all('shop_trials').some(r=>r.product===app.id&&(r.buyer===user||r.normalized===normalized))||store.all('leads').some(r=>r.product===app.id&&r.buyer===user)||store.all('shop_orders').some(r=>r.product===app.id&&r.buyer===user&&['paid','delivered'].includes(r.status))){response=failure('trial_duplicate',409);break;}
+          const row=store.save('shop_trials',{id:randomUUID(),buyer:user,product:app.id,name:app.name,company,normalized,days:trialDaysFor(app),status:'pending',created:now()},now());
+          response=result({id:row.id,status:row.status});break;
+        }
+        case 'shop-trial-resolve': {
+          const row=typeof body.id==='string'&&store.get('shop_trials',body.id);
+          if(!row||row.status!=='pending'||!['active','rejected'].includes(body.status)){response=failure('trial_invalid',409);break;}
+          if(body.status==='active'&&body.confirmed!==true){response=failure('trial_invalid');break;}
+          const starts=now();
+          store.save('shop_trials',{...row,status:body.status,starts:body.status==='active'?starts:null,ends:body.status==='active'?starts+row.days*day:null,resolvedBy:user,updated:starts},starts);
+          response=result({id:row.id,status:body.status});break;
+        }
         case 'shop-product-save': response = saveProduct(body, user); break;
         case 'shop-promo-save': response = makePromo(body, user); break;
         case 'shop-promo-publish': response = publishPromo(body.id); break;

@@ -56,7 +56,7 @@ try{
    await page.locator('.compact-owner-switch button').nth(1).waitFor();
    assert.equal(await page.getByRole('button',{name:'Manage',exact:true}).count(),1);
    await page.locator('.compact-owner-switch button').nth(1).click();
-   assert.equal(await page.locator('.store-management-tile').count(),10);
+   assert.equal(await page.locator('.store-management-tile').count(),11);
    await page.getByRole('button',{name:'System monitoring',exact:true}).click();
    await page.locator('#shop-dialog .monitor-card').first().waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
