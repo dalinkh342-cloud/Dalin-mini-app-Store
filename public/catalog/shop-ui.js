@@ -45,9 +45,10 @@ async function render(next = current, filter, refreshShop = true) {
   const workspaceBar=element('div',undefined,'notification-workspace-bar');
   const bell=button('notif_notificationTitle',async()=> (await import('./view-notifications.js')).notificationPage());
   bell.className='notification-bell';bell.setAttribute('aria-label',t('notif_notificationTitle'));
-  bell.replaceChildren(element('span','🔔'),element('span',t('notif_notificationTitle'),'notification-bell-label'));
+  bell.replaceChildren(navIcon('bell'));bell.title=t('notif_notificationTitle');
   workspaceBar.append(switcher,bell);
-  root.replaceChildren(workspaceBar,body,tabs);
+  root.dataset.workspace=state.workspace;
+  root.replaceChildren(workspaceBar,body,...(workspaceRoutes[state.workspace].length>1?[tabs]:[]));
   root.scrollIntoView({block:'start',behavior:'auto'});
   show('');
   if (next === 'shop' && Array.isArray(state.session.products) && !refreshShop) {

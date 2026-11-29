@@ -18,7 +18,7 @@ function threadList(body, rows) {
   if(!staff)tools.append(button('refresh', () => navigate('messages', state.currentFilter)));
   if(tools.childElementCount)body.append(tools);
   if (!rows.length) {
-    body.append(emptyState('noChatsTitle', 'noChatsHelp', button('browseApps', () => navigate('shop'))));
+    body.append(staff?emptyState('noChatsTitle','compactNoMessagesStaff',button('refresh',()=>navigate('messages',state.currentFilter))):emptyState('noChatsTitle', 'noChatsHelp', button('browseApps', () => navigate('shop'))));
     return;
   }
   for (const row of rows) {

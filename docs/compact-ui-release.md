@@ -1,0 +1,2 @@
+# V4.3.1–V4.3.6
+Compact global header, navigation and cards; discover hero, collapsed platform filter; owner overview/manage split and product list; marketing compact destinations and collapsible saved links; role-specific empty states and no redundant one-item nav. Existing branding images, checkout, saved destinations and database retained. Browser regression tests use synthetic identities; real iPhone review remains required. No marketing sends or payments.

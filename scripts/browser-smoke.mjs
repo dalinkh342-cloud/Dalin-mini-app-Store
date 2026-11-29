@@ -51,6 +51,7 @@ try{
   assert.ok(values.includes('owner')===(id===1));
   if(id===1){
    await work.selectOption('owner');
+   await page.locator('.compact-owner-switch button').nth(1).click();
    await page.getByRole('button',{name:'System monitoring',exact:true}).click();
    await page.locator('#shop-dialog .monitor-card').first().waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -60,12 +61,16 @@ try{
    await page.getByRole('button',{name:'Media Library',exact:true}).click();
    await page.locator('#shop-dialog input[type=file]').waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
+   await page.getByRole('button',{name:'Manage products',exact:true}).click();
+   await page.locator('#shop-dialog .compact-owner-product').first().waitFor();
+   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Add product',exact:true}).click();
    await page.locator('#shop-dialog input[name=imageUrl]').waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
   }
   await work.selectOption('developer');
   await page.getByRole('button',{name:'Register as developer',exact:true}).waitFor();
+  assert.equal(await page.locator('.premium-bottom-nav').count(),0);
   assert.deepEqual(errors,[],'uncaught JS errors at '+width+' for role '+id);
   await page.close();
   console.log('Browser smoke passed: role '+id+', '+width+'x'+height);

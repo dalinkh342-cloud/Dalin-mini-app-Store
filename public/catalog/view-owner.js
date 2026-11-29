@@ -12,29 +12,38 @@ function ownerPage(body, data) {
       root.scrollIntoView({ block: 'start' });
     },
   });
-  body.append(dashboard,element('h2',t('premiumManage'),'shop-section-title'));
+  const overview=element('section',undefined,'compact-owner-overview'),management=element('section',undefined,'compact-owner-management');
+  const switcher=element('div',undefined,'compact-owner-switch');
+  const overviewBtn=button('compactOverview',()=>choose(false)),manageBtn=button('compactManage',()=>choose(true));
+  function choose(manage){overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
+  switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(false);
+  const shortcut=button('compactManage',()=>choose(true),true);overview.prepend(shortcut);
   const tools=element('div',undefined,'premium-owner-tools');
   function section(title,actions){
     const box=element('section',undefined,'premium-tool-card');box.append(element('h3',t(title)));
     const group=element('div',undefined,'shop-actions');group.append(...actions);box.append(group);tools.append(box);
   }
-  section('premiumCatalog',[button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
+  section('premiumCatalog',[button('compactProducts',()=>productList(data)),button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
   section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true),button('promos',()=>promotionsPage(data))]);
   section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
   section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)),button('reportTitle',async()=> (await import('./view-reports.js')).reportPage(true))]);
   section('monitorTitle',[button('monitorTitle',async()=> (await import('./view-monitor.js')).monitorPage())]);
-  body.append(tools,element('h2',t('products'),'shop-section-title'));
+  management.append(tools);
+}
+function productList(data){
+  const body=sheet('compactProducts');body.append(button('add',()=>editProduct(),true));
   for (const p of data.products) {
-    const card = element('article', undefined, 'shop-row shop-record');
+    const card = element('article', undefined, 'shop-row shop-record compact-owner-product');
     const heading = element('div', undefined, 'shop-row-heading');
-    heading.append(element('h3', p.name), badge(p.status));
+    const logo=element('span',p.name[0],'shop-logo');const img=element('img',undefined,'compact-product-icon');img.alt='';img.src=p.imageUrl||p.image||'';img.onerror=()=>img.replaceWith(logo);
+    heading.append(p.imageUrl||p.image?img:logo,element('h3', p.name), badge(p.status));
     card.append(heading, element('p', (marketCategories.find(c => c[0] === p.category) || marketCategories.at(-1))[state.lang === 'en' ? 2 : 1], 'shop-muted'));
     const row = element('div', undefined, 'shop-actions');
     row.append(button('edit', () => editProduct(p)));
     row.append(button(p.status === 'live' ? 'hide' : 'restore', async () => {
       await api('shop-product-save', { ...p, presentation:undefined, editing: true, imageUrl: p.imageUrl || '',
         status: p.status === 'live' ? 'hidden' : 'live' }, true);
-      await navigate('owner');
+      await navigate('owner');dialog.close();productList(await api('shop-admin'));
     }));
     card.append(row);
     body.append(card);

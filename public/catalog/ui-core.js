@@ -5,6 +5,21 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ compactOverview:['ទិដ្ឋភាពទូទៅ','Overview'],
+ compactManage:['គ្រប់គ្រង','Manage'],
+ compactProducts:['គ្រប់គ្រងផលិតផល','Manage products'],
+ compactFilters:['តម្រង','Filters'],
+ compactNoOrders:['មិនមានការបញ្ជាទិញ','No orders yet'],
+ compactNoOrdersStaff:['ការបញ្ជាទិញថ្មីនឹងបង្ហាញនៅទីនេះ។','New customer orders will appear here.'],
+ compactNoMessagesStaff:['សារអតិថិជននឹងបង្ហាញនៅទីនេះ។','Customer conversations will appear here.'],
+ compactDestination:['គោលដៅផ្ញើ','Publish to'],
+ compactRouteChannel:['Channel','Channel'],
+ compactRouteGroup:['Group','Group'],
+ compactRouteSubscribers:['អ្នកជាវ','Subscribers'],
+ compactRouteTest:['សាកល្បង','Test'],
+ compactSaved:['តំណរក្សាទុក','Saved links'],
+ compactDeveloperHome:['អ្នកអភិវឌ្ឍ','Developer'],
+
  savedDestinations:['តំណដែលបានរក្សាទុក','Saved destinations'],
  savedChoose:['ជ្រើសតំណដែលបានរក្សាទុក','Choose saved destination'],
  savedName:['ឈ្មោះសម្គាល់','Destination name'],
