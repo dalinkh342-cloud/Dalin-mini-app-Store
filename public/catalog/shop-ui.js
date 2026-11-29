@@ -1,3 +1,4 @@
+import { mountOwnerDashboard } from './owner-dashboard.js';
 const tg = window.Telegram?.WebApp;
 const root = document.querySelector('#shop-root');
 const dialog = document.querySelector('#shop-dialog');
@@ -5,6 +6,7 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 root.classList.add('shop-surface');
 const dictionary = {
+  allRecords: ['មើលទាំងអស់', 'View all'],
   shop: ['ហាង', 'Shop'], owner: ['ម្ចាស់ហាង', 'Owner'], messages: ['សារ', 'Messages'],
   orders: ['ការបញ្ជាទិញ', 'Orders'], title: ['កម្មវិធីរបស់យើង', 'Our Mini Apps'],
   intro: ['ជ្រើសកម្មវិធីសម្រាប់អាជីវកម្មរបស់អ្នក។', 'Choose an app for your business.'],
@@ -60,6 +62,7 @@ const errors = {
   company_required: ['សូមបញ្ចូលឈ្មោះក្រុមហ៊ុន។', 'Enter a company name.'],
 };
 let lang = 'km', current = 'shop', session, screenVersion = 0;
+let currentFilter;
 const t = key => (dictionary[key] || [key, key])[lang === 'en' ? 1 : 0];
 const msg = key => errors[key]?.[lang === 'en' ? 1 : 0] || t(dictionary[key] ? key : 'failed');
 function element(tag, text, cls) {
@@ -146,7 +149,8 @@ function gotoBot(p) {
     tg.close();
   };
 }
-async function render(next = current) {
+async function render(next = current, filter) {
+  currentFilter = filter;
   current = next;
   const version = ++screenVersion;
   const tabs = element('nav', undefined, 'shop-tabs');
@@ -164,13 +168,13 @@ async function render(next = current) {
     session = latest;
     shopPage(body);
   } else if (next === 'messages') {
-    const rows = await api('shop-threads');
+    const rows = await api('shop-threads', { filter });
     if (version === screenVersion) threadList(body, rows);
   } else if (next === 'owner') {
     const data = await api('shop-admin');
     if (version === screenVersion) ownerPage(body, data);
   } else if (next === 'orders') {
-    const data = await api('shop-orders');
+    const data = await api('shop-orders', { filter });
     if (version === screenVersion) ordersPage(body, data);
   }
 }
@@ -236,7 +240,8 @@ function startChat(p) {
   panel.append(form);
 }
 function threadList(body, rows) {
-  body.append(element('h1', t('messages')), button('refresh', () => render('messages')));
+  if (currentFilter) body.append(button('allRecords', () => render('messages')));
+  body.append(element('h1', t('messages')), button('refresh', () => render('messages', currentFilter)));
   if (!rows.length) body.append(element('p', t('empty'), 'shop-note'));
   for (const row of rows) {
     const card = element('article', undefined, 'shop-row');
@@ -269,6 +274,14 @@ async function openThread(id) {
 }
 function ownerPage(body, data) {
   body.append(element('h1', t('owner')));
+  const dashboard = element('section', undefined, 'owner-dashboard');
+  body.append(dashboard);
+  mountOwnerDashboard(dashboard, {
+    lang, api, navigate: (page, filter) => {
+      render(page, filter).catch(error => show(error.message));
+      root.scrollIntoView({ block: 'start' });
+    },
+  });
   const actions = element('div', undefined, 'shop-actions');
   actions.append(button('add', () => editProduct(), true), button('refresh', () => render('owner')));
   body.append(actions, element('h2', t('products')));
@@ -370,7 +383,8 @@ const dateFormat = time => new Intl.DateTimeFormat(lang, {
   timeZone: 'Asia/Phnom_Penh', dateStyle: 'medium', timeStyle: 'short',
 }).format(time);
 function ordersPage(body, rows) {
-  body.append(element('h1', t('orders')), button('refresh', () => render('orders')));
+  if (currentFilter) body.append(button('allRecords', () => render('orders')));
+  body.append(element('h1', t('orders')), button('refresh', () => render('orders', currentFilter)));
   if (!rows.length) body.append(element('p', t('empty'), 'shop-note'));
   for (const row of rows) {
     const card = element('article', undefined, 'shop-row');
@@ -400,7 +414,7 @@ language.addEventListener('change', async () => {
     await api('language', { language: next });
     lang = next;
     document.documentElement.lang = lang;
-    await render();
+    await render(current, currentFilter);
   } catch (error) { language.value = lang; show(error.message); }
 });
 tg?.ready();

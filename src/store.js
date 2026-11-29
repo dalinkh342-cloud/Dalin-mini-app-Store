@@ -20,6 +20,12 @@ export function openStore(path) {
     CREATE UNIQUE INDEX IF NOT EXISTS order_charges
       ON records(json_extract(body, '$.charge'))
       WHERE kind = 'orders' AND json_extract(body, '$.charge') IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS shop_visits (
+      day INTEGER NOT NULL,
+      visitor TEXT NOT NULL,
+      first_at INTEGER NOT NULL,
+      PRIMARY KEY (day, visitor)
+    ) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS jobs (
       id TEXT PRIMARY KEY,
@@ -38,6 +44,9 @@ export function openStore(path) {
     ON CONFLICT(kind,id) DO UPDATE SET body=excluded.body`);
   const list = db.prepare('SELECT body FROM records WHERE kind = ?');
   const remove = db.prepare('DELETE FROM records WHERE kind = ? AND id = ?');
+  const saveShopVisit = db.prepare('INSERT OR IGNORE INTO shop_visits(day,visitor,first_at) VALUES (?,?,?)');
+  const deleteOldShopVisits = db.prepare('DELETE FROM shop_visits WHERE day < ?');
+  const listShopVisits = db.prepare('SELECT visitor, first_at AS firstAt FROM shop_visits WHERE day >= ? AND first_at <= ?');
   const deleteExpiredInvites = db.prepare(`DELETE FROM records
     WHERE kind='trial_invites' AND json_extract(body, '$.expires')<=?`);
   const addJob = db.prepare('INSERT OR IGNORE INTO jobs(id,type,payload,due) VALUES (?,?,?,?)');
@@ -81,6 +90,11 @@ export function openStore(path) {
       return record;
     },
     forget(kind, id) { remove.run(kind, String(id)); },
+    recordShopVisit(visitor, day, time) {
+      saveShopVisit.run(day, visitor, time);
+      deleteOldShopVisits.run(day - 29 * 86_400_000);
+    },
+    shopVisitsSince(day, time) { return listShopVisits.all(day, time); },
     setLanguage(user, language) {
       set.run('preferences', String(user), JSON.stringify({ language }));
     },

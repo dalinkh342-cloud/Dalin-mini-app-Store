@@ -1,3 +1,4 @@
+import { cambodiaDayStart, shopOrderNeedsPayment, summarizeShop, unansweredThreadIds } from './shop-dashboard.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { localDateEnd, formattedDate } from './config.js';
 
@@ -244,7 +245,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       }
       return;
     }
-    const paid = store.save('shop_orders', { ...order, charge, status: 'paid', updated: now() }, now());
+    const paid = store.save('shop_orders', { ...order, charge, status: 'paid', paidAt: now(), updated: now() }, now());
     notifyPaid(paid);
   }
 
@@ -290,8 +291,17 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
 
   function api(user, body) {
     if (body.action === 'shop-session') {
+      if (!seller(user)) {
+        const time = now();
+        store.recordShopVisit(user, cambodiaDayStart(time), time);
+      }
       return result({ owner: owner(user), seller: seller(user), language: language(user),
         products: productsList().filter(p => p.status === 'live').map(publicItem) });
+    }
+    if (body.action === 'shop-dashboard') {
+      if (!owner(user)) return failure('forbidden', 403);
+      if (!['today', 'week'].includes(body.period)) return failure('period_invalid');
+      return result(summarizeShop(store, { time: now(), period: body.period, productName: id => product(id)?.name }));
     }
     if (body.action === 'shop-admin') {
       if (!owner(user)) return failure('forbidden', 403);
@@ -300,7 +310,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       })), channel: config.promotionsChat || '', stars: !!config.stars });
     }
     if (body.action === 'shop-threads') {
-      return result(store.all('shop_threads').filter(t => t.buyer === user || seller(user))
+      const unanswered = body.filter === 'unanswered' && seller(user) ? unansweredThreadIds(store) : null;
+      return result(store.all('shop_threads').filter(t => (t.buyer === user || seller(user)) &&
+        (!unanswered || unanswered.has(t.id)))
         .sort((a, b) => b.updated - a.updated).slice(0, 100));
     }
     if (body.action === 'shop-thread') {
@@ -309,7 +321,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       return result({ thread: current, messages: store.all('shop_messages').filter(m => m.thread === current.id).slice(-100) });
     }
     if (body.action === 'shop-orders') {
-      const own = store.all('shop_orders').filter(o => owner(user) || o.buyer === user);
+      const time = now();
+      const own = store.all('shop_orders').filter(o => (owner(user) || o.buyer === user) &&
+        (body.filter !== 'activation' || o.status === 'paid') &&
+        (body.filter !== 'pending' || shopOrderNeedsPayment(o, time)));
       return result(own.sort((a, b) => b.created - a.created).slice(0, 100).map(o => ({
         id: o.id, name: o.name, method: o.method, amount: o.amount, status: o.status,
         company: o.company, created: o.created, contact: owner(user) ? o.contact : undefined,
