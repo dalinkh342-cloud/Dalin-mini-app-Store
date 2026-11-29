@@ -31,7 +31,19 @@ function ownerPage(body, data) {
   tile('financeTitle','wallet',async()=> (await import('./view-finance.js')).financePage(true));
   tile('reportTitle','chart',async()=> (await import('./view-reports.js')).reportPage(true));
   tile('monitorTitle','activity',async()=> (await import('./view-monitor.js')).monitorPage());
+  tile('trialCenter','profile',()=>trialAdmin());
   management.append(tools);
+}
+async function trialAdmin(){
+  const rows=await api('shop-trials',{scope:'staff'}),panel=sheet('trialCenter');
+  panel.append(element('p',t('trialDisclaimer'),'shop-note'));
+  if(!rows.length)panel.append(element('p',t('empty')));
+  for(const r of rows){
+    const card=element('article',undefined,'shop-row');card.append(element('h3',r.name),element('p',r.company),badge('trial_'+r.status),element('small',t('trialDuration')+': '+r.days));
+    if(r.ends)card.append(element('p',dateFormat(r.starts)+' — '+dateFormat(r.ends)));
+    if(r.status==='pending'){card.append(button('trialApprove',async()=>{if(!await confirmAction(t('trialConfirm')))return;await api('shop-trial-resolve',{id:r.id,status:'active',confirmed:true},true);await trialAdmin();},true),button('trialReject',async()=>{if(!await confirmAction(t('trialReject')+'?'))return;await api('shop-trial-resolve',{id:r.id,status:'rejected'},true);await trialAdmin();}));}
+    panel.append(card);
+  }
 }
 function productList(data){
   const body=sheet('setupTitle');body.append(element('p',t('setupCheckNotice'),'shop-note'),button('add',()=>editProduct(),true));
@@ -139,8 +151,9 @@ function editProduct(p) {
   select.value = p?.status || 'draft';
   label.append(select);
   form.append(label);
+  if(!p?.developerId&&!['staffday','luyvio','fleetday'].includes(p?.id)){form.append(field('trialManualDays','manualTrialDays',{type:'number',min:0,max:90,step:1,value:p?.manualTrialDays||0}),element('p',t('trialManualHint'),'shop-muted'));}
   formButton(form, 'save', async data => {
-    await api('shop-product-save', { ...data, presentation:{coverUrl:data.coverUrl,screenshots:data.screenshots.split('\n').map(x=>x.trim()).filter(Boolean),demoUrl:data.demoUrl,featured:featured.checked,version:data.version,notesKm:data.notesKm,notesEn:data.notesEn}, editing: Boolean(p), revision: p?.revision,
+    await api('shop-product-save', { ...data, presentation:{coverUrl:data.coverUrl,screenshots:data.screenshots.split('\n').map(x=>x.trim()).filter(Boolean),demoUrl:data.demoUrl,featured:featured.checked,version:data.version,notesKm:data.notesKm,notesEn:data.notesEn}, editing: Boolean(p), revision: p?.revision, manualTrialDays:data.manualTrialDays===undefined?undefined:Number(data.manualTrialDays),
       stars: data.stars ? Number(data.stars) : null, cents: data.usd ? Math.round(Number(data.usd) * 100) : null }, true);
     dialog.close();
     await navigate('owner');

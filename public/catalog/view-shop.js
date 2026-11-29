@@ -149,7 +149,8 @@ function productDetail(p) {
     t('sale') + ' · ' + p.regularStars + ' → ' + p.stars + ' Stars\n' + dateFormat(p.promotionEnds), 'shop-promo'));
   const controls = element('div', undefined, 'shop-actions shop-detail-actions');
   if (p.stars) controls.append(button('buy', () => invoiceForm(p), true));
-  if(!p.externalListing)controls.append(button('presentationTrial',gotoBot(p)));
+  if(p.manualTrialDays)controls.append(button('trialRequest',()=>trialRequest(p),true));
+  else if(!p.externalListing)controls.append(button('presentationTrial',gotoBot(p)));
   controls.append(button('contact', () => openSales(p)));
   if(p.shareUrl)controls.append(button('presentationShare',()=>shareProduct(p)));
   if (p.updatesUrl) controls.append(button('manageUpdates', () => {
@@ -159,6 +160,13 @@ function productDetail(p) {
   controls.append(button('reviewsTitle', () => reviewsPage(p)));
   panel.append(controls);
   if(p.releases?.length){panel.append(element('h3',t('presentationHistory'),'shop-section-title'));for(const r of p.releases){const card=element('article',undefined,'shop-row');card.append(element('strong',r.version),element('small',dateFormat(r.date),'shop-muted'));if(r[state.lang])card.append(element('p',r[state.lang]));panel.append(card);}}
+}
+function trialRequest(p){
+  const panel=sheet('trialRequest'),form=element('form');
+  panel.append(element('h3',p.name),element('p',t('trialDuration')+': '+p.manualTrialDays),element('p',t('trialDisclaimer'),'shop-note'));
+  form.append(field('company','company',{required:true,maxLength:80}));
+  formButton(form,'trialRequest',async data=>{await api('shop-trial-request',{product:p.id,company:data.company},true);await (await import('./view-orders.js')).trialCenter();});
+  panel.append(form);
 }
 async function reviewsPage(p) {
   const data=await api('shop-reviews',{product:p.id});

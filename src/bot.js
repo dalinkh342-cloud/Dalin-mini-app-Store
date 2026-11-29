@@ -129,7 +129,8 @@ export function createBot(store, config, clock = Date.now) {
       }
       if (key === 'luyvio' && config.luyvioTrialApi) buttons.push([callback(requestTrial, 'lu-start')]);
       if (key === 'fleetday' && config.fleetdayUrl) buttons.push([callback(tr('សាកល្បងឥតគិតថ្លៃ', 'Start free trial'), 'fd-trial')]);
-      if (entry.trialUrl) buttons.push([link(requestTrial, entry.trialUrl)]);
+      // Private fulfillment links must never be advertised as public trial links.
+      if (entry.manualTrialDays && catalogUrl) buttons.push([{text:requestTrial,web_app:{url:catalogUrl+'?product='+key}}]);
       if (catalogUrl && (source === 'share' || (config.stars && shop.starsQuote(key, now).amount))) {
         buttons.push([{ text: source === 'share' ? tr('មើលព័ត៌មានកម្មវិធី','View app details') : tr('មើលតម្លៃ និងទិញ', 'View price and buy'), web_app: { url: catalogUrl + '?product=' + key } }]);
       }

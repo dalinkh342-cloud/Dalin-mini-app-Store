@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 
-const TABLES = new Set(['leads', 'tasks', 'orders', 'drafts', 'shop_products', 'shop_promos', 'shop_threads', 'shop_messages', 'shop_orders', 'shop_requests', 'shop_qr', 'shop_update_subs', 'shop_updates', 'shop_update_deliveries', 'shop_reviews', 'shop_developers', 'shop_submissions', 'shop_settlements', 'shop_payouts', 'shop_finance_audit', 'shop_notification_state', 'shop_saved_destinations']);
+const TABLES = new Set(['leads', 'tasks', 'orders', 'drafts', 'shop_products', 'shop_promos', 'shop_threads', 'shop_messages', 'shop_orders', 'shop_requests', 'shop_qr', 'shop_update_subs', 'shop_updates', 'shop_update_deliveries', 'shop_reviews', 'shop_developers', 'shop_submissions', 'shop_settlements', 'shop_payouts', 'shop_finance_audit', 'shop_notification_state', 'shop_saved_destinations', 'shop_trials']);
 
 export function openStore(path) {
   const db = new DatabaseSync(path);

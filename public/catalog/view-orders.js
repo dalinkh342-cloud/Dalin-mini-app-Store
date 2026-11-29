@@ -80,6 +80,18 @@ function myAppsPage(body, rows) {
   }
   body.append(grid);
 }
+export async function trialCenter(){
+  const rows=await api('shop-trials'),panel=sheet('trialCenter');
+  panel.append(element('p',t('trialDisclaimer'),'shop-note'));
+  for(const r of rows){
+    const card=element('article',undefined,'shop-row');card.append(element('h3',r.name),element('p',r.company),badge('trial_'+r.status));
+    if(r.ends)card.append(element('p',dateFormat(r.starts)+' — '+dateFormat(r.ends)));
+    if(r.app?.stars&&['active','expired'].includes(r.status))card.append(button('trialUpgrade',async()=> (await import('./view-shop.js')).invoiceForm(r.app,r.company),true));
+    card.append(button('contact',async()=> (await import('./view-chat.js')).startChat(r.app||undefined)));panel.append(card);
+  }
+  if(!rows.length)panel.append(element('p',t('empty')));
+  panel.append(button('trialLegacy',async()=>{await api('mine',{},true);tg.close();}));
+}
 function profilePage(body,data){
   body.append(pageHeading('profile','profileDescription',button('refresh',()=>navigate('profile'))));
   const card=element('section',undefined,'shop-row');
@@ -90,7 +102,7 @@ function profilePage(body,data){
   }
   const actions=element('div',undefined,'shop-actions');
   // The persistent bottom navigation already provides My Apps, Orders and Messages.
-  actions.append(button('helpCenter',async()=> (await import('./view-help.js')).helpPage(),true),button('requests',async()=>{await api('mine',{},true);tg.close();}));
+  actions.append(button('helpCenter',async()=> (await import('./view-help.js')).helpPage(),true),button('trialCenter',trialCenter));
   card.append(stats,actions);body.append(card);
 }
 export { ordersPage, myAppsPage, profilePage };

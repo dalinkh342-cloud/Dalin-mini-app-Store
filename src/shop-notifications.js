@@ -10,6 +10,10 @@ export function createNotifications({store,owner,seller,product,now,unanswered})
    rows.push({id,kind,name,date:Number.isFinite(date)?date:0,route,priority});
   };
   if(scope==='customer'){
+   for(const r of store.all('shop_trials').filter(r=>r.buyer===user)){
+    if(r.status==='active'){if(r.ends<=time)add('trial_expired',r,'profile',r.ends,r.ends,undefined,2);else if(r.ends-time<=2*DAY)add('trial_due',r,'profile',r.ends,r.ends,undefined,2);else add('trial_active',r,'profile',r.starts,r.starts);}
+    if(r.status==='rejected')add('trial_rejected',r,'profile',r.updated,r.status);
+   }
    for(const r of store.all('shop_orders').filter(r=>r.buyer===user)){
     if(['paid','delivered','refunded','refund_failed','refund_pending','review'].includes(r.status))add('order_'+r.status,r,'orders',r.updated||r.created,r.status);
     if(r.status==='delivered'&&Number.isFinite(r.subscriptionEnds)){
@@ -21,6 +25,7 @@ export function createNotifications({store,owner,seller,product,now,unanswered})
    for(const r of store.all('shop_reviews').filter(r=>r.user===user&&['approved','hidden'].includes(r.state)))add('review_'+r.state,r,'profile',r.moderatedAt||r.updated,r.revision,product(r.product)?.name||'');
   }
   if(scope==='owner'){
+   for(const r of store.all('shop_trials').filter(r=>r.status==='pending'))add('trial_pending',r,'owner',r.created,r.status,undefined,2);
    for(const r of store.all('shop_orders').filter(r=>['paid','review','refund_failed'].includes(r.status)))add('owner_'+r.status,r,'orders',r.updated||r.created,r.status,undefined,2);
    for(const r of store.all('shop_reviews').filter(r=>r.state==='pending'))add('review_pending',r,'owner',r.updated,r.revision,product(r.product)?.name||'',1);
    for(const r of store.all('shop_developers').filter(r=>r.state==='pending'))add('developer_pending',r,'owner',r.updated,r.revision,undefined,1);
