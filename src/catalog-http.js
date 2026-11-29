@@ -23,6 +23,7 @@ const files = {
   'inventra.webp': ['inventra.webp', 'image/webp'],
   'luyvio.webp': ['luyvio.webp', 'image/webp'],
   'fleetday.webp': ['fleetday.webp', 'image/webp'],
+  'dalin-family.webp': ['dalin-family.webp', 'image/webp'],
   'welcome.webp': ['welcome.webp', 'image/webp'],
   'khmer.woff2': ['khmer.woff2', 'font/woff2'],
   'khmer-bold.woff2': ['khmer-bold.woff2', 'font/woff2'],

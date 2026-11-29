@@ -4,6 +4,18 @@ const dialog = document.querySelector('#shop-dialog');
 const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const dictionary = {
+  shopDescription: ['ស្វែងរកកម្មវិធីសម្រាប់វត្តមាន ស្តុក វិក្កយបត្រ និងការកក់។', 'Find apps for attendance, inventory, invoicing and bookings.'],
+  catalogTitle: ['បញ្ជីកម្មវិធី', 'App catalog'],
+  messagesDescription: ['តាមដានសារ និងឆ្លើយតបក្នុងការសន្ទនារបស់អ្នក។', 'Follow your conversations and reply in one place.'],
+  ordersDescription: ['តាមដានការទូទាត់ និងសិទ្ធិប្រើប្រាស់។', 'Track payments and access for each order.'],
+  ownerDescription: ['តាមដានការលក់ គ្រប់គ្រងផលិតផល និងផ្សាយដំណឹង។', 'Review sales, manage products and publish updates.'],
+  noChatsTitle: ['មិនទាន់មានការសន្ទនា', 'No conversations yet'],
+  noChatsHelp: ['អ្នកអាចជ្រើសរើសផលិតផល ឬចាប់ផ្ដើមការសន្ទនាជាមួយក្រុមលក់។', 'Choose an app or start a conversation with the sales team.'],
+  noOrdersTitle: ['មិនទាន់មានការបញ្ជាទិញ', 'No orders yet'],
+  noOrdersHelp: ['ការបញ្ជាទិញថ្មី និងស្ថានភាពទូទាត់នឹងបង្ហាញនៅទីនេះ។', 'New orders and their payment status will appear here.'],
+  browseApps: ['មើលកម្មវិធី', 'Browse apps'],
+  quickActions: ['សកម្មភាពរហ័ស', 'Quick actions'],
+  mainNavigation: ['ផ្ទាំងចម្បង', 'Main navigation'],
   loading: ['កំពុងផ្ទុក…', 'Loading…'],
   openChat: ['បើកសារ', 'Open chat'],
   open: ['កំពុងបើក', 'Open'],
@@ -145,6 +157,22 @@ function element(tag, text, cls) {
   if (cls) item.className = cls;
   return item;
 }
+function pageHeading(title, description, action) {
+  const header = element('header', undefined, 'shop-page-heading');
+  const copy = element('div');
+  copy.append(element('h1', t(title)), element('p', t(description)));
+  header.append(copy);
+  if (action) header.append(action);
+  return header;
+}
+
+function emptyState(title, description, action) {
+  const block = element('section', undefined, 'shop-empty');
+  block.append(element('h2', t(title)), element('p', t(description)));
+  if (action) block.append(action);
+  return block;
+}
+
 function show(key) { status.hidden = !key; status.textContent = key ? msg(key) : ''; }
 function button(label, call, primary = false) {
   const item = element('button', t(label), primary ? 'primary' : '');
@@ -183,6 +211,7 @@ function sheet(title) {
   h.id = 'shop-dialog-title';
   header.append(h, button('close', () => dialog.close()));
   body.append(header);
+  body.dataset.sheet = title;
   dialog.replaceChildren(body);
   if (!dialog.open) {
     dialog.showModal();
@@ -229,4 +258,4 @@ const dateFormat = time => new Intl.DateTimeFormat(state.lang, {
 }).format(time);
 bindDialog(dialog);
 export { state, tg, root, dialog, language, t, msg, api, element, button, sheet, badge, field, formButton, show,
-  dateFormat, installNavigation, navigate, confirmAction };
+  pageHeading, emptyState, dateFormat, installNavigation, navigate, confirmAction };

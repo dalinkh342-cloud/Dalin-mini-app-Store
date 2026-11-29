@@ -18,19 +18,31 @@ function productImage(p) {
   return image;
 }
 function shopPage(body) {
-  body.append(element('h1', t('title')), element('p', t('intro'), 'shop-muted'));
+  const hero = element('header', undefined, 'shop-hero');
+  const copy = element('div', undefined, 'shop-hero-copy');
+  copy.append(element('h1', t('title')), element('p', t('shopDescription')));
+  const art = element('img', undefined, 'shop-hero-art');
+  art.src = 'dalin-family.webp';
+  art.alt = '';
+  art.width = 420;
+  art.height = 420;
+  hero.append(copy, art);
+  body.append(hero, element('h2', t('catalogTitle'), 'shop-section-title'));
+
   const grid = element('div', undefined, 'shop-grid');
-  for (const p of state.session.products) {
+  if (!state.session.products.length) grid.append(element('p', t('empty'), 'shop-note'));
+  for (const product of state.session.products) {
     const card = element('article', undefined, 'shop-product');
-    const details = element('div');
-    details.append(element('h3', p.name), element('p', p[state.lang], 'shop-muted'));
-    if (p.stars) details.append(element('div', p.stars + ' ' + t('stars'), p.promotionEnds ? 'shop-promo' : 'shop-money'));
-    const actions = element('div', undefined, 'shop-actions');
-    actions.append(button('details', () => productDetail(p)));
-    card.append(productImage(p), details, actions);
+    card.dataset.product = product.id;
+    const details = element('div', undefined, 'shop-product-copy');
+    details.append(element('h3', product.name), element('p', product[state.lang], 'shop-muted'));
+    if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
+    const action = button('details', () => productDetail(product));
+    action.classList.add('shop-product-action');
+    card.append(productImage(product), details, action);
     grid.append(card);
   }
-  const buttons = element('div', undefined, 'shop-actions');
+  const buttons = element('div', undefined, 'shop-actions shop-help-actions');
   buttons.append(button('requests', gotoBot()), button('contact', openSales));
   body.append(grid, buttons);
 }
