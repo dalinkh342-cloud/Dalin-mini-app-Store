@@ -1,3 +1,4 @@
+import { systemSnapshot } from './shop-monitor.js';
 import { monthlyReport } from './shop-reports.js';
 import { createNotifications } from './shop-notifications.js';
 import { createFinance } from './shop-finance.js';
@@ -437,6 +438,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const finance = createFinance({store, product, productsList, developer, owner, now});
   const notifications=createNotifications({store,owner,seller,product,now,unanswered:unansweredThreadIds});
   function api(user, body, profile = {}) {
+    if(body.action==='shop-system-health')return owner(user)?result(systemSnapshot({store,config,time:now()})):failure('forbidden',403);
     if(body.action==='shop-report'){
       const admin=body.workspace==='owner';
       if(admin?!owner(user):body.workspace!=='developer'||developer(user)?.state!=='approved')return failure('forbidden',403);

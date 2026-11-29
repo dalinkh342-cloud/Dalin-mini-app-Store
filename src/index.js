@@ -21,6 +21,7 @@ async function start() {
   const luyvioTrial = config.luyvioTrialApi && luyvioTrialClient(config.luyvioTrialApi);
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   const store = openStore(join(config.dataDir, 'sales.sqlite'));
+  config.monitor = { startedAt:Date.now(), lastPollAt:null, lastPollErrorAt:null, pollFailures:0 };
   const bot = createBot(store, config);
   const abort = new AbortController();
   const { signal } = abort;
@@ -41,7 +42,7 @@ async function start() {
   const jobTypes = ['telegram', 'notion', 'refund', 'shop-promo', 'shop-refund', 'shop-qr', 'shop-update'];
   if (staffdayTrial) jobTypes.push('staffday');
   if (luyvioTrial) jobTypes.push('luyvio');
-  const jobs = [poll(store, bot, telegram, signal), ...jobTypes.map(type => worker(context, type, signal))];
+  const jobs = [poll(store, bot, telegram, signal, console, config.monitor), ...jobTypes.map(type => worker(context, type, signal))];
   try {
     await Promise.race(jobs);
   } finally {
