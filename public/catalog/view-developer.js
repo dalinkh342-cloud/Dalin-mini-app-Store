@@ -1,7 +1,7 @@
 import {state,t,api,element,button,sheet,badge,field,formButton,dialog,navigate,confirmAction,pageHeading,marketCategories} from './ui-core.js';
 const status=r=>badge('developer_'+r.state);
 function developerPage(body,data){
-  body.append(pageHeading('developer','developerDescription',button('refresh',()=>navigate('developer'))),element('p',t('developerNoCheckout'),'shop-note'));
+  body.classList.add('compact-developer');body.append(pageHeading('compactDeveloperHome','developerDescription',button('refresh',()=>navigate('developer'))),element('p',t('developerNoCheckout'),'shop-note'));
   const p=data.profile;
   if(p){const card=element('section',undefined,'shop-row');card.append(element('h2',p.name),status(p));body.append(card);}
   if(!p||p.state==='rejected'){

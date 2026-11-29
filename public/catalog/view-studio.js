@@ -78,10 +78,10 @@ async function updateForm(products) {
   const routes = element('fieldset', undefined, 'studio-routes');
   routes.setAttribute('aria-label', t('studioRecipient'));
   const options = [
-    ['channel', 'updateChannel', 'studioChannelDesc'],
-    ['group', 'studioMarketingGroup', 'studioGroupDesc'],
-    ['subscribers', 'updateSubscribers', 'studioSubsDesc'],
-    ['test', 'updateTest', 'studioTestDesc'],
+    ['channel', 'compactRouteChannel', 'studioChannelDesc'],
+    ['group', 'compactRouteGroup', 'studioGroupDesc'],
+    ['subscribers', 'compactRouteSubscribers', 'studioSubsDesc'],
+    ['test', 'compactRouteTest', 'studioTestDesc'],
   ];
   for (const [value, title, description] of options) {
     const label = element('label', undefined, 'studio-route');
@@ -92,10 +92,11 @@ async function updateForm(products) {
     radio.value = value;
     radio.checked = value === 'test';
     const copy = element('span');
-    copy.append(element('strong', t(title)), element('small', t(description)));
+    copy.append(element('strong', t(title)));label.title=t(description);
     label.append(radio, copy);
     routes.append(label);
   }
+  const routeHelp=element('p',undefined,'studio-route-help shop-muted');
   const target = field('studioChannelTarget', 'publishChannel', {
     type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
   });
@@ -116,10 +117,10 @@ async function updateForm(products) {
     select.onchange=()=>{const row=saved.find(r=>r.id===select.value);if(row){input.value=row.link;name.value=row.name;input.dispatchEvent(new Event('change',{bubbles:true}));}};
     const actions=element('div',undefined,'shop-actions');
     actions.append(button('savedSave',async()=>{const row=await api('shop-destination-save',{kind,name:name.value,link:input.value},true);saved=[...saved.filter(r=>r.id!==row.id),row];draw();select.value=row.id;}),button('savedRemove',async()=>{if(!select.value||!await confirmAction(t('savedConfirm')))return;const id=select.value;await api('shop-destination-remove',{id},true);saved=saved.filter(r=>r.id!==id);input.value='';name.value='';draw();}));
-    wrap.append(select,name,actions,element('small',t('savedHint'),'shop-muted'));draw();return wrap;
+    const details=element('details',undefined,'compact-saved-details');details.append(element('summary',t('compactSaved')),select,name,actions,element('small',t('savedHint'),'shop-muted'));wrap.append(details);draw();return wrap;
   }
   const channelSaved=savedControl('channel',target),groupSaved=savedControl('group',groupTarget);
-  destinations.append(routes, target,channelSaved,groupTarget,groupSaved, element('small', t('studioGroup'), 'studio-note'));
+  destinations.append(routes,routeHelp, target,channelSaved,groupTarget,groupSaved, element('small', t('studioGroup'), 'studio-note'));
 
   const content = studioSection('studioContent');
   const formats = element('fieldset', undefined, 'studio-formats');
@@ -173,7 +174,7 @@ async function updateForm(products) {
 
   function sync() {
     const { destination, media } = Object.fromEntries(new FormData(form));
-    const isVideo = media === 'video';
+    const isVideo = media === 'video';routeHelp.textContent=t(options.find(r=>r[0]===destination)?.[2]||'studioTestDesc');
     target.hidden = destination !== 'channel';channelSaved.hidden=target.hidden;
     target.querySelector('input').disabled = target.hidden;
     groupTarget.hidden = destination !== 'group';groupSaved.hidden=groupTarget.hidden;

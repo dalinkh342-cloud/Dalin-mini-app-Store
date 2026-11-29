@@ -72,7 +72,8 @@ function shopPage(body) {
   platforms.value = platform; platformFilter.append(platforms);
   const controls = element('div', undefined, 'market-controls platform-controls premium-controls');
   const searchLine=element('div',undefined,'premium-search-line');searchLine.append(search,button('premiumReset',()=>{query='';selected=platform='all';search.value='';platforms.value='all';syncFilters();draw();}));
-  controls.append(searchLine,filter,platformFilter);
+  const advanced=element('details',undefined,'compact-filter-details');advanced.append(element('summary',t('compactFilters')),platformFilter);advanced.open=platform!=='all';
+  controls.append(searchLine,filter,advanced);
   function syncFilters(){for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.dataset.category===selected));}
   const heading = element('h2', t('premiumAllApps'), 'shop-section-title');
   const count = element('span', undefined, 'market-count'); count.setAttribute('aria-live', 'polite');
@@ -92,7 +93,7 @@ function shopPage(body) {
       card.dataset.product = product.id;
       const details = element('div', undefined, 'shop-product-copy');
       if(product.featured)details.append(element('small',t('presentationFeaturedLabel'),'presentation-featured'));
-      details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted'));
+      details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted compact-description'));
       const tags = platformOptions.filter(([key]) => product[key]).map(([,label]) => t(label));
       if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
       if(product.developerName)details.append(element('p',t('developerPublisher')+': '+product.developerName,'shop-muted'));
