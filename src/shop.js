@@ -55,7 +55,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return promo ? { amount: promo.stars, expires: promo.expires, promo: promo.id } :
       { amount: regular, expires: null, promo: null };
   };
-  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now });
+  const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl,
@@ -341,7 +341,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         company: o.company, created: o.created, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-update-save', 'shop-update-send'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -360,8 +360,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
           response = draft ? result(draft) : failure('update_invalid');
           break;
         }
+        case 'shop-update-test':
         case 'shop-update-send': {
-          const [error, value] = updates.queue(body.id, body.expected);
+          const [error, value] = body.action === 'shop-update-test' ? updates.queueTest(body.id, user) :
+            updates.queue(body.id, body.expected);
           response = error ? failure(error, value) : result(value);
           break;
         }

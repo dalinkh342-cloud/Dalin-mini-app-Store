@@ -9,7 +9,17 @@ const dictionary = {
   botUpdates: ['ដំណឹងក្នុង Bot Chat', 'Bot chat updates'],
   sendUpdate: ['ផ្ញើដំណឹងឥឡូវនេះ', 'Send update now'],
   manageUpdates: ['គ្រប់គ្រងការទទួលដំណឹង', 'Manage product updates'],
-  updateHelp: ['ជ្រើសផលិតផល សរសេរសារ ហើយមើលជាមុន។ សារទៅតែអ្នកដែលបានជ្រើសទទួលដំណឹង។', 'Choose a product, write a message, and preview it. Only subscribers receive it.'],
+  updateHelp: ['ជ្រើសផលិតផល និងកន្លែងផ្ញើ រួចមើលសារជាមុន។', 'Choose a product and a destination, then preview your update.'],
+  updateTo: ['ផ្ញើទៅ', 'Send to'],
+  updateSubscribers: ['អ្នកជាវដំណឹងផលិតផល', 'Product subscribers'],
+  updateChannel: ['Telegram Channel', 'Telegram channel'],
+  updateFormat: ['ទម្រង់ដំណឹង', 'Update format'],
+  updateText: ['អត្ថបទ', 'Text only'],
+  updateBanner: ['រូបបដា Dalin Mini Apps', 'Dalin Mini Apps banner'],
+  updateBannerLimit: ['សារជាមួយរូបបដាអាចមានរហូតដល់ ៩៥០ តួអក្សរ។', 'Messages with a banner can include up to 950 characters.'],
+  updateTest: ['ផ្ញើសាកមកខ្ញុំ', 'Send test to me'],
+  updateTestStatus: ['សារសាកល្បង', 'Test message'],
+  updateTestHelp: ['បើក Chat របស់ Bot ហើយចុច Start ដើម្បីទទួលសារសាកល្បង។', 'Open the bot chat and tap Start to receive the test message.'],
   updateCompose: ['សរសេរដំណឹងថ្មី', 'Compose an update'],
   updateHistory: ['ប្រវត្តិដំណឹង', 'Update history'],
   updateRecipients: ['អ្នកទទួលដំណឹង', 'Recipients'],
@@ -72,6 +82,8 @@ const dictionary = {
 };
 const errors = {
   update_no_audience: dictionary.updateNoAudience,
+  update_invalid: ['សូមពិនិត្យផលិតផល និងប្រវែងសារ។', 'Check the product and message length.'],
+  update_unavailable: ['សេចក្តីព្រាងនេះលែងអាចផ្ញើបាន។ សូមបង្កើតសារថ្មី។', 'This draft can no longer be sent. Compose a new update.'],
   update_audience_changed: dictionary.updateChanged,
   promo_stale: ['មានប្រូម៉ូសិនសកម្ម ឬតម្លៃដើមបានផ្លាស់ប្តូរ។', 'An offer is active or the original price has changed.'],
   promo_active: ['មានប្រូម៉ូសិនសកម្មសម្រាប់ផលិតផលនេះ។', 'This product has an active promotion.'],
@@ -381,6 +393,7 @@ async function updateCenter(products) {
     const item = element('article', undefined, 'shop-row');
     const message = row.text.length > 130 ? row.text.slice(0, 130) + '…' : row.text;
     item.append(element('h3', row.name), element('p', message),
+      element('small', t(row.destination === 'channel' ? 'updateChannel' : 'updateSubscribers'), 'shop-muted'),
       element('small', dateFormat(row.created), 'shop-muted'));
     if (row.state === 'draft') item.append(badge('draft'), button('preview', async () =>
       updatePreview(await api('shop-update-preview', { id: row.id }), products)));
@@ -410,7 +423,33 @@ function updateForm(products) {
   if (!choices.options.length) { panel.append(element('p', t('empty'))); return; }
   label.append(choices);
   const form = element('form');
-  form.append(label, field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true }));
+  function selectField(title, name, options) {
+    const label = element('label', t(title)), select = element('select');
+    select.name = name;
+    for (const [value, key] of options) {
+      const option = element('option', t(key));
+      option.value = value;
+      select.append(option);
+    }
+    label.append(select);
+    return label;
+  }
+  const destination = selectField('updateTo', 'destination', [['subscribers', 'updateSubscribers'], ['channel', 'updateChannel']]);
+  const format = selectField('updateFormat', 'media', [['text', 'updateText'], ['banner', 'updateBanner']]);
+  const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
+  const input = message.querySelector('textarea');
+  const select = format.querySelector('select');
+  const hint = element('small', t('updateBannerLimit'), 'shop-muted');
+  hint.hidden = true;
+  function validateMessage() {
+    const hasBanner = select.value === 'banner';
+    input.maxLength = hasBanner ? 950 : 2400;
+    hint.hidden = !hasBanner;
+    input.setCustomValidity(hasBanner && input.value.trim().length > 950 ? t('updateBannerLimit') : '');
+  }
+  select.addEventListener('change', validateMessage);
+  input.addEventListener('input', validateMessage);
+  form.append(label, destination, format, message, hint);
   formButton(form, 'preview', async data => {
     const row = await api('shop-update-save', data, true);
     updatePreview(row, products);
@@ -419,14 +458,39 @@ function updateForm(products) {
 }
 function updatePreview(row, products) {
   const panel = sheet('preview');
+  const isChannel = row.destination === 'channel';
+  if (row.photo) {
+    const image = element('img');
+    image.src = row.photo;
+    image.alt = t('updateBanner');
+    image.style.width = '100%';
+    image.style.borderRadius = '12px';
+    panel.append(image);
+  }
+  const destination = isChannel ? t('updateChannel') + (row.channel ? ' · ' + row.channel : '') :
+    t('updateSubscribers') + ' · ' + row.audience;
   panel.append(element('pre', row.name + '\n\n' + row.text, 'shop-pre'),
-    element('p', t('updateRecipients') + ' · ' + row.audience, 'shop-muted'),
+    element('p', t('updateTo') + ' · ' + destination, 'shop-muted'),
     button('updateHistory', () => updateCenter(products)));
   if (row.state !== 'draft') {
     panel.append(element('p', updateSummary(row), 'shop-muted'));
     return;
   }
-  if (row.subscribeUrl) {
+  if (row.testStatus) {
+    const statuses = { queued: 'updateRemaining', sending: 'busy', sent: 'updateSent', failed: 'updateFailed',
+      skipped: 'updateSkipped', uncertain: 'updateUncertain' };
+    panel.append(element('p', t('updateTestStatus') + ' · ' + t(statuses[row.testStatus]), 'shop-note'),
+      button('refresh', async () => updatePreview(await api('shop-update-preview', { id: row.id }), products)));
+  } else {
+    const test = element('form');
+    test.append(element('p', t('updateTestHelp'), 'shop-muted'));
+    formButton(test, 'updateTest', async () => {
+      const queued = await api('shop-update-test', { id: row.id }, true);
+      updatePreview(queued, products);
+    });
+    panel.append(test);
+  }
+  if (!isChannel && row.subscribeUrl) {
     const tools = element('div', undefined, 'shop-actions');
     const refresh = button('updateCount', async () => {
       try {
@@ -457,9 +521,12 @@ function updatePreview(row, products) {
     clip.setAttribute('aria-label', t('updateCopyInvite'));
     panel.append(element('p', t('updateSubscribeHint'), 'shop-muted'), tools, clip, feedback);
   }
-  if (!row.audience) { panel.append(element('p', t('updateNoAudience'), 'shop-note')); return; }
+  if ((isChannel && !row.channel) || (!isChannel && !row.audience)) {
+    panel.append(element('p', msg(isChannel ? 'channel_unconfigured' : 'update_no_audience'), 'shop-note'));
+    return;
+  }
   const form = element('form');
-  formButton(form, 'sendUpdate', async () => {
+  formButton(form, isChannel ? 'publish' : 'sendUpdate', async () => {
     const queued = await api('shop-update-send', { id: row.id, expected: row.audience }, true);
     updatePreview(queued, products);
     dialog.querySelector('.shop-sheet').append(element('p', t('updateQueued'), 'shop-note'));
