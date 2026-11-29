@@ -3,6 +3,7 @@ import {mediaPage,mediaPicker} from './view-media.js';
 import {navIcon} from './premium-nav.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
+let ownerManageSelected=false;
 function ownerPage(body, data) {
   body.append(pageHeading('owner', 'ownerDescription'));
   const dashboard = element('section', undefined, 'owner-dashboard');
@@ -16,8 +17,8 @@ function ownerPage(body, data) {
   const overview=element('section',undefined,'compact-owner-overview'),management=element('section',undefined,'compact-owner-management');
   const switcher=element('div',undefined,'compact-owner-switch');
   const overviewBtn=button('compactOverview',()=>choose(false)),manageBtn=button('compactManage',()=>choose(true));
-  function choose(manage){overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
-  switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(false);
+  function choose(manage){ownerManageSelected=manage;overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
+  switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(ownerManageSelected);
   const tools=element('div',undefined,'store-management-grid');
   const tile=(label,icon,action)=>{const item=button(label,action);item.className='store-management-tile';item.replaceChildren(navIcon(icon),element('span',t(label)));tools.append(item);};
   tile('compactProducts','myApps',()=>productList(data));
