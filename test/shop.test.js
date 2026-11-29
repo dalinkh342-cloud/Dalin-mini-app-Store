@@ -281,3 +281,30 @@ test('owner presentation metadata stays separate from private trial links and pr
  assert.equal(listing().releases.length,2);
  assert.equal(listing().stars,500);
 });
+
+test('notification snapshots isolate workspaces, persist reads and derive subscription reminders',t=>{
+ const {store,call,now,move}=setup(t);
+ const save=(kind,row)=>store.save(kind,row,now());
+ save('shop_orders',{id:'DS-9901',buyer:'3',product:'fleetday',name:'FleetDay',status:'paid',created:now(),updated:now()});
+ save('shop_orders',{id:'DS-9902',buyer:'4',product:'staffday',name:'StaffDay',status:'delivered',subscriptionEnds:now()+6*86400000,created:now(),updated:now()});
+ const read=(u,workspace)=>call(u,'shop-notifications',{workspace});
+ assert.equal(read('3','owner').status,403);
+ assert.equal(read('3','sales').status,403);
+ assert.equal(read('3','customer').body.items.length,1);
+ assert.equal(read('1','owner').body.items[0].kind,'owner_paid');
+ assert.equal(read('1','customer').body.items.length,0);
+ const other=read('4','customer').body.items.find(r=>r.kind==='subscription_due');
+ assert.ok(other);
+ assert.equal(call('3','shop-notification-read',{workspace:'customer',ids:[other.id]}).status,400);
+ const own=read('3','customer').body.items[0];
+ assert.equal(call('3','shop-notification-read',{workspace:'customer',ids:[own.id]}).body.unread,0);
+ assert.equal(read('3','customer').body.items[0].read,true);
+ assert.equal(call('4','shop-notification-settings',{workspace:'customer',reminders:false}).body.items.some(r=>r.kind==='subscription_due'),false);
+ call('4','shop-notification-settings',{workspace:'customer',reminders:true});
+ move(7*86400000);
+ assert.ok(read('4','customer').body.items.some(r=>r.kind==='subscription_expired'&&!r.read));
+ save('shop_developers',{id:'3',name:'Example',state:'pending',updated:now(),revision:1});
+ assert.ok(read('1','owner').body.items.some(r=>r.kind==='developer_pending'));
+ assert.equal(read('4','developer').body.items.length,0);
+ assert.equal(read('3','developer').body.items[0].kind,'developer_pending');
+});
