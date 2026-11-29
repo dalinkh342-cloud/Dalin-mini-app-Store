@@ -3,6 +3,7 @@ import { haptic, syncTheme } from './telegram-ui.js';
 import { shopPage, productDetail } from './view-shop.js';
 
 import { workspaceRoutes, workspaceFor, availableWorkspaces } from './workspace-nav.js';
+import { navIcon, navLabel } from './premium-nav.js';
 let current = 'shop', screenVersion = 0;
 const routes = {
   developer: {load:()=>import('./view-developer.js'),view:'developerPage',action:'shop-developer'},
@@ -20,7 +21,8 @@ async function render(next = current, filter, refreshShop = true) {
   state.currentFilter = filter;
   current = next;
   const version = ++screenVersion;
-  const tabs = element('nav', undefined, 'shop-tabs');
+  const tabs = element('nav', undefined, 'shop-tabs premium-bottom-nav');
+  tabs.dataset.workspace=state.workspace;
   tabs.setAttribute('aria-label', t('mainNavigation'));
   const switcher=element('label',t('workspace'),'workspace-switch');
   const select=element('select');
@@ -31,16 +33,17 @@ async function render(next = current, filter, refreshShop = true) {
   select.onchange=()=>{state.workspace=select.value;render(workspaceRoutes[state.workspace][0]).catch(e=>show(e.message));};
   for (const key of workspaceRoutes[state.workspace]) {
     const item = button(key, () => { haptic(); return render(key); });
+    item.replaceChildren(navIcon(key),element('span',t(navLabel[key]),'premium-nav-label'));
+    item.setAttribute('aria-label',t(key));
     item.setAttribute('aria-pressed', String(next === key));
+    if(next===key)item.setAttribute('aria-current','page');
     tabs.append(item);
   }
   const body = element('div', undefined, 'shop-flow');
   body.dataset.view = next;
-  root.replaceChildren(switcher,tabs, body);
-  const active = tabs.querySelector('[aria-pressed="true"]');
-  if (active && active.getBoundingClientRect().right > tabs.getBoundingClientRect().right) {
-    tabs.scrollLeft = tabs.scrollWidth - tabs.clientWidth;
-  }
+  root.classList.add('premium-shell');
+  root.replaceChildren(switcher,body,tabs);
+  root.scrollIntoView({block:'start',behavior:'auto'});
   show('');
   if (next === 'shop' && Array.isArray(state.session.products) && !refreshShop) {
     shopPage(body);
@@ -85,7 +88,8 @@ tg?.ready?.();
 tg?.expand?.();
 if (!tg?.initData) {
   root.querySelectorAll('button').forEach(item => { item.disabled = true; });
-  show('openBot');
+  root.replaceChildren(element('p',t('premiumOpenTelegram'),'shop-note'));
+  show('');
 } else {
   root.querySelectorAll('button').forEach(item => { item.disabled = true; });
   root.replaceChildren(element('p', t('loading'), 'shop-note'));

@@ -50,26 +50,31 @@ const categoryName = key => {
 function shopPage(body) {
   const hero = element('header', undefined, 'shop-hero');
   const copy = element('div', undefined, 'shop-hero-copy');
-  copy.append(element('h1', t('marketplaceTitle')), element('p', t('marketDiscover')));
+  copy.append(element('small','DALIN MARKETPLACE','premium-eyebrow'),element('h1', t('premiumDiscover')), element('p', t('premiumTagline')));
   const art = element('img', undefined, 'shop-hero-art');
   art.src = 'dalin-family.webp'; art.alt = ''; art.width = 420; art.height = 420;
   hero.append(copy, art); body.append(hero);
   const search = element('input', undefined, 'market-search');
   search.type = 'search'; search.placeholder = t('marketSearch'); search.setAttribute('aria-label', t('marketSearch')); search.value = query;
-  const filter = element('label', t('marketCategory'), 'market-filter');
-  const select = element('select');
-  for (const [key, label] of [['all', t('marketAll')], ...marketCategories.map(c => [c[0], categoryName(c[0])])]) {
-    const option = element('option', label); option.value = key; select.append(option);
+  const filter=element('div',undefined,'premium-category-filter');
+  filter.append(element('h2',t('marketCategory'),'premium-filter-title'));
+  const chips=element('div',undefined,'premium-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label',t('marketCategory'));
+  for(const [key,label] of [['all',t('marketAll')],...marketCategories.map(c=>[c[0],categoryName(c[0])])]){
+    const chip=element('button',label,'premium-chip');chip.type='button';chip.dataset.category=key;chip.setAttribute('aria-pressed',String(key===selected));
+    chip.onclick=()=>{selected=key;syncFilters();draw();};chips.append(chip);
   }
-  select.value = selected; filter.append(select);
+  filter.append(chips);
   const platformFilter = element('label', t('platformTitle'), 'market-filter');
   const platforms = element('select');
   for (const [key, label] of [['all','platformAll'], ...platformOptions]) {
     const option = element('option', t(label)); option.value = key; platforms.append(option);
   }
   platforms.value = platform; platformFilter.append(platforms);
-  const controls = element('div', undefined, 'market-controls platform-controls'); controls.append(search, filter, platformFilter);
-  const heading = element('h2', t('catalogTitle'), 'shop-section-title');
+  const controls = element('div', undefined, 'market-controls platform-controls premium-controls');
+  const searchLine=element('div',undefined,'premium-search-line');searchLine.append(search,button('premiumReset',()=>{query='';selected=platform='all';search.value='';platforms.value='all';syncFilters();draw();}));
+  controls.append(searchLine,filter,platformFilter);
+  function syncFilters(){for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.dataset.category===selected));}
+  const heading = element('h2', t('premiumAllApps'), 'shop-section-title');
   const count = element('span', undefined, 'market-count'); count.setAttribute('aria-live', 'polite');
   const title = element('div', undefined, 'market-heading'); title.append(heading, count);
   const grid = element('div', undefined, 'shop-grid market-grid');
@@ -97,7 +102,7 @@ function shopPage(body) {
     }
   }
   search.addEventListener('input', () => { query = search.value; draw(); });
-  select.addEventListener('change', () => { selected = select.value; draw(); });
+
   platforms.addEventListener('change', () => { platform = platforms.value; draw(); });
   const buttons = element('div', undefined, 'shop-actions shop-help-actions');
   buttons.append(button('requests', gotoBot()));

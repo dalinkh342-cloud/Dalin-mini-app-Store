@@ -12,7 +12,12 @@ function developerPage(body,data){
     formButton(form,'developerRegister',async values=>{await api('shop-developer-register',{name:values.name,accepted:check.checked},true);await navigate('developer');});body.append(form);
   }
   if(p?.state!=='approved')return;
-  body.append(button('financeTitle',async()=> (await import('./view-finance.js')).financePage(false)),button('add',()=>submissionForm(),true),element('h2',t('developerApps')));
+  const grid=element('div',undefined,'profile-stats premium-developer-stats');
+  for(const [key,value] of [['premiumListed',data.submissions.length],['premiumPublished',data.submissions.filter(r=>r.listingStatus==='live').length],['premiumPending',data.submissions.filter(r=>r.state==='pending').length],['premiumDraft',data.submissions.filter(r=>r.state==='draft').length]]){
+    const card=element('div',undefined,'shop-note');card.append(element('strong',String(value)),element('small',t(key)));grid.append(card);
+  }
+  const actions=element('div',undefined,'shop-actions premium-developer-actions');actions.append(button('add',()=>submissionForm(),true),button('financeTitle',async()=> (await import('./view-finance.js')).financePage(false)));
+  body.append(grid,actions,element('h2',t('developerApps'),'shop-section-title'));
   for(const r of data.submissions){
     const card=element('article',undefined,'shop-row');card.append(element('h3',r.name),status(r),element('p',r[state.lang],'shop-muted'));
     if(r.listingStatus)card.append(badge(r.listingStatus));

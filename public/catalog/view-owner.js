@@ -11,11 +11,17 @@ function ownerPage(body, data) {
       root.scrollIntoView({ block: 'start' });
     },
   });
-  const actions = element('div', undefined, 'shop-actions shop-owner-actions');
-  actions.append(button('botUpdates', () => updateCenter(data.products), true),
-    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()), button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)), button('refresh', () => navigate('owner')));
-  body.append(element('h2', t('quickActions'), 'shop-section-title'), actions, dashboard,
-    element('h2', t('products'), 'shop-section-title'));
+  body.append(dashboard,element('h2',t('premiumManage'),'shop-section-title'));
+  const tools=element('div',undefined,'premium-owner-tools');
+  function section(title,actions){
+    const box=element('section',undefined,'premium-tool-card');box.append(element('h3',t(title)));
+    const group=element('div',undefined,'shop-actions');group.append(...actions);box.append(group);tools.append(box);
+  }
+  section('premiumCatalog',[button('add',()=>editProduct(),true)]);
+  section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true)]);
+  section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
+  section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true))]);
+  body.append(tools,element('h2',t('products'),'shop-section-title'));
   for (const p of data.products) {
     const card = element('article', undefined, 'shop-row shop-record');
     const heading = element('div', undefined, 'shop-row-heading');

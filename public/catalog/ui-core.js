@@ -5,6 +5,21 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  navShop:['ស្វែងរក','Discover'],navApps:['កម្មវិធី','My Apps'],navMessages:['សារ','Messages'],navOrders:['ការទិញ','Orders'],navProfile:['គណនី','Profile'],navOwner:['គ្រប់គ្រង','Dashboard'],navDeveloper:['កម្មវិធីខ្ញុំ','My listings'],
+  premiumTagline:['កម្មវិធីល្អៗសម្រាប់ការងារប្រចាំថ្ងៃ','Apps for your everyday work'],
+  premiumDiscover:['ស្វែងរកកម្មវិធី','Discover apps'],
+  premiumReset:['លុបការត្រង','Reset filters'],
+  premiumAllApps:['កម្មវិធីទាំងអស់','All applications'],
+  premiumListed:['កម្មវិធីដែលបានដាក់ស្នើ','Submitted listings'],
+  premiumPublished:['បានផ្សាយ','Live listings'],
+  premiumPending:['រង់ចាំពិនិត្យ','Pending review'],
+  premiumDraft:['សេចក្តីព្រាង','Drafts'],
+  premiumManage:['គ្រប់គ្រង Marketplace','Marketplace management'],
+  premiumCatalog:['បញ្ជីផលិតផល','Product catalog'],
+  premiumMarketing:['ផ្សព្វផ្សាយ និងប្រូម៉ូសិន','Marketing & promotions'],
+  premiumGovernance:['អ្នកអភិវឌ្ឍ និងការវាយតម្លៃ','Developers & reviews'],
+  premiumFinance:['ហិរញ្ញវត្ថុ','Finance'],
+  premiumOpenTelegram:['បើកកម្មវិធីតាម Telegram ដើម្បីចូលប្រើគណនីរបស់អ្នក។','Open this Mini App from Telegram to access your account.'],
   workspace: ['កន្លែងការងារ','Workspace'],
   workspaceCustomer: ['អតិថិជន','Customer'],
   workspaceDeveloper: ['អ្នកអភិវឌ្ឍ','Developer'],
@@ -317,7 +332,12 @@ function emptyState(title, description, action) {
   return block;
 }
 
-function show(key) { status.hidden = !key; status.textContent = key ? msg(key) : ''; }
+function show(key) {
+  const local=dialog.open ? dialog.querySelector('.sheet-feedback') : null;
+  const target=local||status;
+  if(local){status.hidden=true;status.textContent='';}
+  target.hidden=!key;target.textContent=key?msg(key):'';
+}
 function button(label, call, primary = false) {
   const item = element('button', t(label), primary ? 'primary' : '');
   item.type = 'button';
@@ -355,7 +375,8 @@ function sheet(title) {
   const h = element('h2', t(title));
   h.id = 'shop-dialog-title';
   header.append(h, button('close', () => dialog.close()));
-  body.append(header);
+  const feedback=element('p',undefined,'sheet-feedback');feedback.hidden=true;feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+  body.append(header,feedback);
   body.dataset.sheet = title;
   dialog.replaceChildren(body);
   if (!dialog.open) {
