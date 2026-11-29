@@ -96,7 +96,7 @@ export function handleFleetDayCustomer({ store, config, saveLead, queueTelegram,
   queueTelegram('fd-approval:' + lead.id, 'sendMessage', {
     chat_id: config.salesChat,
     text: 'FleetDay · ' + lead.id + ' · ' + lead.company + '\nAdmin: ' + adminName + '\nTelegram ID: ' + user,
-    reply_markup: { inline_keyboard: [[button('អនុម័ត Trial FleetDay', 'approve-lu:' + lead.id)]] },
+    reply_markup: { inline_keyboard: [[button('អនុម័ត Trial FleetDay', 'approve-fd:' + lead.id), button('បដិសេធ', 'reject-fd:' + lead.id)]] },
   }, now);
   say(tr('បានបញ្ជាក់ Admin រួច។ រង់ចាំអ្នកលក់អនុម័ត។', 'Admin confirmed. Awaiting seller approval.'));
   if (lead.buyer !== user) queueTelegram('fd-admin-confirmed:' + lead.id, 'sendMessage', {
@@ -107,7 +107,7 @@ export function handleFleetDayCustomer({ store, config, saveLead, queueTelegram,
 }
 
 export function approveFleetDay({ store, config, saveLead, user, data, say, now }) {
-  const match = /^approve-lu:(FD-\d+)$/.exec(data || '');
+  const match = /^(approve|reject)-fd:(FD-\d+)$/.exec(data || '');
   if (!match) return false;
   if (!config.owners.has(user)) {
     say('សកម្មភាពនេះសម្រាប់ Owner។');

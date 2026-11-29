@@ -45,13 +45,13 @@ test('FleetDay request and approval uses confirmed Telegram identity and retries
   assert.equal(f.store.get('leads', lead.id).adminId, undefined);
   f.click(55, 'fd-self:' + lead.id);
   assert.equal(f.store.get('leads', lead.id).adminId, '55');
-  f.click(90, 'approve-lu:' + lead.id);
+  f.click(90, 'approve-fd:' + lead.id);
   assert.equal(f.store.get('leads', lead.id).fleetdayRequestId, undefined);
-  f.click(91, 'approve-lu:' + lead.id, true);
+  f.click(91, 'approve-fd:' + lead.id, true);
   assert.equal(f.store.get('leads', lead.id).fleetdayRequestId, undefined);
-  f.click(90, 'approve-lu:' + lead.id, true);
+  f.click(90, 'approve-fd:' + lead.id, true);
   const requestId = f.store.get('leads', lead.id).fleetdayRequestId;
-  f.click(90, 'approve-lu:' + lead.id, true);
+  f.click(90, 'approve-fd:' + lead.id, true);
   const attempts = [];
   const result = {requestId,companyCode:'fleetday-7',companyId:'7',trialStart:f.now(),trialEnd:f.now()+14*86_400_000};
   const fleetdayTrial = async body => {
