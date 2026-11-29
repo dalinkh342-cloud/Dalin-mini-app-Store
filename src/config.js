@@ -58,6 +58,14 @@ export function loadConfig(env = process.env) {
   if (!httpsUrl(fleetdayUrl)) throw new Error('Invalid HTTPS URL in FLEETDAY_URL');
   const fleetdayTrialDays = positiveInteger(env.FLEETDAY_TRIAL_DAYS || '14', 1, 90);
   if (!fleetdayTrialDays) throw new Error('Invalid FLEETDAY_TRIAL_DAYS');
+  const fleetdayOrigin=env.FLEETDAY_TRIAL_API_URL?.trim(),fleetdaySecret=env.FLEETDAY_TRIAL_API_SECRET?.trim();
+  let fleetdayTrialApi;
+  if(fleetdayOrigin||fleetdaySecret){
+   const url=URL.parse(fleetdayOrigin||'');
+   const privateHttp=url?.protocol==='http:'&&url.hostname.endsWith('.railway.internal');
+   if(!url||(url.protocol!=='https:'&&!privateHttp)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||!(/^[a-f0-9]{64}$/).test(fleetdaySecret||''))throw new Error('FleetDay trial integration requires an origin and a 64-character lowercase hex secret.');
+   fleetdayTrialApi={origin:url.origin,secret:fleetdaySecret};
+  }
   const catalogSetting = env.CATALOG_PUBLIC_URL?.trim();
   const luyvioOrigin = env.LUYVIO_TRIAL_API_URL?.trim();
   const luyvioSecret = env.LUYVIO_TRIAL_API_SECRET?.trim();
@@ -110,7 +118,7 @@ export function loadConfig(env = process.env) {
     reportDemoUrl: env.HR_REPORT_DEMO_URL?.trim(),
     priceLabel: env.STAFFDAY_PRICE_LABEL?.trim(),
     stars, starsAmount, trialDays, trialApi, luyvioTrialApi, luyvioUrl, catalogOrigin, port,
-    fleetdayUrl, fleetdayTrialDays,
+    fleetdayUrl, fleetdayTrialDays, fleetdayTrialApi,
     dataDir: env.RAILWAY_VOLUME_MOUNT_PATH || env.DATA_DIR || './data',
     notionToken: requireSetting(env, 'NOTION_TOKEN'),
     sources: {

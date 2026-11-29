@@ -78,7 +78,7 @@ function matchesTrialJob(lead, payload) {
     (payload.trialEnd ? lead.stage === 'trial' && lead.pendingTrialEnd === payload.trialEnd : lead.stage === 'ready');
 }
 
-export async function runJob({ store, bot, telegram, notion, staffdayTrial, luyvioTrial, config, now = Date.now, logger = console }, type) {
+export async function runJob({ store, bot, telegram, notion, staffdayTrial, luyvioTrial, fleetdayTrial, config, now = Date.now, logger = console }, type) {
   if (type === 'shop-update' && store.readCounter('shop-update-pause-until') > now()) return false;
   const job = store.due(type, now());
   if (!job) return false;
@@ -100,6 +100,17 @@ export async function runJob({ store, bot, telegram, notion, staffdayTrial, luyv
       }
     }
     if (type === 'notion') await syncNotion(notion, store, config.sources, payload);
+    if(type==='fleetday'){
+      const lead=store.get('leads',payload.leadId);
+      if(lead?.product==='fleetday'&&lead.stage==='ready'&&lead.fleetdayRequestId===payload.requestId){
+       const result=await fleetdayTrial({requestId:payload.requestId,company:lead.company,adminId:lead.adminId,adminName:lead.adminName,trialDays:payload.trialDays});
+       store.transaction(()=>{
+        const current=store.get('leads',lead.id);
+        if(current?.stage==='ready'&&current.fleetdayRequestId===payload.requestId)bot.recordFleetDayTrial(current,result);
+        store.finish(job,'done',now());
+       });return true;
+      }
+    }
     if (type === 'luyvio') {
       const lead = store.get('leads', payload.leadId);
       if (lead?.product === 'luyvio' && lead.stage === 'ready' && lead.luyvioRequestId === payload.requestId) {
@@ -146,7 +157,7 @@ export async function runJob({ store, bot, telegram, notion, staffdayTrial, luyv
     store.finish(job, 'done', now());
   } catch (error) {
     const retryable = !error.status || error.status === 429 || error.status >= 500 ||
-      (['staffday', 'luyvio'].includes(type) && error.status === 408);
+      (['staffday', 'luyvio', 'fleetday'].includes(type) && error.status === 408);
     const failed = !retryable || job.attempts >= 7;
     const delay = Math.max((error.retryAfter || 0) * 1000, Math.min(30 * 60_000, 3000 * 2 ** job.attempts));
     const message = error.message.slice(0, 230);
