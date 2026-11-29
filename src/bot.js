@@ -652,7 +652,7 @@ export function createBot(store, config, clock = Date.now) {
         if (!shop.sellerReply(conversation)) return processSales({ user, input, data, say, now });
         return;
       }
-      if (privateChat(chat) && !shop.customerReply(conversation)) return processCustomer({ user, profile:event.from, input, data, say, now });
+      if (privateChat(chat) && !shop.updates.handle(conversation) && !shop.customerReply(conversation)) return processCustomer({ user, profile:event.from, input, data, say, now });
     },
     recordStaffDayTrial(lead, result) {
       const now = clock();

@@ -38,7 +38,7 @@ async function start() {
   server.listen(config.port, '0.0.0.0');
   console.log('Dalin sales bot is running as @' + identity.username);
   const context = { store, bot, telegram, notion, staffdayTrial, luyvioTrial, config };
-  const jobTypes = ['telegram', 'notion', 'refund', 'shop-promo', 'shop-refund', 'shop-qr'];
+  const jobTypes = ['telegram', 'notion', 'refund', 'shop-promo', 'shop-refund', 'shop-qr', 'shop-update'];
   if (staffdayTrial) jobTypes.push('staffday');
   if (luyvioTrial) jobTypes.push('luyvio');
   const jobs = [poll(store, bot, telegram, signal), ...jobTypes.map(type => worker(context, type, signal))];

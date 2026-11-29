@@ -6,6 +6,22 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 root.classList.add('shop-surface');
 const dictionary = {
+  botUpdates: ['ដំណឹងក្នុង Bot Chat', 'Bot chat updates'],
+  sendUpdate: ['ផ្ញើដំណឹងឥឡូវនេះ', 'Send update now'],
+  manageUpdates: ['គ្រប់គ្រងការទទួលដំណឹង', 'Manage product updates'],
+  updateHelp: ['ជ្រើសផលិតផល សរសេរសារ ហើយមើលជាមុន។ សារទៅតែអ្នកដែលបានជ្រើសទទួលដំណឹង។', 'Choose a product, write a message, and preview it. Only subscribers receive it.'],
+  updateCompose: ['សរសេរដំណឹងថ្មី', 'Compose an update'],
+  updateHistory: ['ប្រវត្តិដំណឹង', 'Update history'],
+  updateRecipients: ['អ្នកទទួលដំណឹង', 'Recipients'],
+  updateSent: ['ផ្ញើបាន', 'Sent'],
+  updateFailed: ['ផ្ញើមិនបាន', 'Failed'],
+  updateSkipped: ['បានរំលង', 'Skipped'],
+  updateUncertain: ['មិនអាចបញ្ជាក់', 'Unconfirmed'],
+  updateRemaining: ['កំពុងរង់ចាំ', 'Pending'],
+  updateComplete: ['បានដំណើរការរួច', 'Completed'],
+  updateQueued: ['បានដាក់ក្នុងជួរផ្ញើ។', 'Added to the delivery queue.'],
+  updateNoAudience: ['មិនទាន់មានអ្នកជ្រើសទទួលដំណឹងសម្រាប់ផលិតផលនេះទេ។', 'This product has no subscribers yet.'],
+  updateChanged: ['ចំនួនអ្នកទទួលបានផ្លាស់ប្តូរ។ សូមបើកប្រវត្តិដំណឹង រួចមើលសារម្តងទៀត។', 'The recipient count changed. Reopen the draft from Update history.'],
   allRecords: ['មើលទាំងអស់', 'View all'],
   shop: ['ហាង', 'Shop'], owner: ['ម្ចាស់ហាង', 'Owner'], messages: ['សារ', 'Messages'],
   orders: ['ការបញ្ជាទិញ', 'Orders'], title: ['កម្មវិធីរបស់យើង', 'Our Mini Apps'],
@@ -50,6 +66,8 @@ const dictionary = {
   confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
 };
 const errors = {
+  update_no_audience: dictionary.updateNoAudience,
+  update_audience_changed: dictionary.updateChanged,
   promo_stale: ['មានប្រូម៉ូសិនសកម្ម ឬតម្លៃដើមបានផ្លាស់ប្តូរ។', 'An offer is active or the original price has changed.'],
   promo_active: ['មានប្រូម៉ូសិនសកម្មសម្រាប់ផលិតផលនេះ។', 'This product has an active promotion.'],
   promo_invalid: ['តម្លៃពិសេសត្រូវតិចជាងតម្លៃដើម និងមានថ្ងៃផុតកំណត់ត្រឹមត្រូវ។', 'Use a sale price below the regular price and a valid end date.'],
@@ -213,6 +231,10 @@ function productDetail(p) {
   const controls = element('div', undefined, 'shop-actions');
   if (p.stars) controls.append(button('buy', () => invoiceForm(p), true));
   controls.append(button('openTrial', gotoBot(p)), button('contact', () => startChat(p)));
+  if (p.updatesUrl) controls.append(button('manageUpdates', () => {
+    if (typeof tg.openTelegramLink === 'function') tg.openTelegramLink(p.updatesUrl);
+    else location.assign(p.updatesUrl);
+  }));
   panel.append(controls);
 }
 function invoiceForm(p) {
@@ -283,7 +305,9 @@ function ownerPage(body, data) {
     },
   });
   const actions = element('div', undefined, 'shop-actions');
-  actions.append(button('add', () => editProduct(), true), button('refresh', () => render('owner')));
+  actions.append(button('add', () => editProduct(), true),
+    button('botUpdates', () => updateCenter(data.products)),
+    button('refresh', () => render('owner')));
   body.append(actions, element('h2', t('products')));
   for (const p of data.products) {
     const card = element('article', undefined, 'shop-row');
@@ -337,6 +361,71 @@ function editProduct(p) {
     dialog.close();
     await render('owner');
     show('saved');
+  });
+  panel.append(form);
+}
+async function updateCenter(products) {
+  const rows = await api('shop-updates');
+  const panel = sheet('botUpdates');
+  panel.append(element('p', t('updateHelp'), 'shop-muted'),
+    button('updateCompose', () => updateForm(products), true),
+    element('h3', t('updateHistory')),
+    button('refresh', () => updateCenter(products)));
+  if (!rows.length) panel.append(element('p', t('empty'), 'shop-note'));
+  for (const row of rows) {
+    const item = element('article', undefined, 'shop-row');
+    const message = row.text.length > 130 ? row.text.slice(0, 130) + '…' : row.text;
+    item.append(element('h3', row.name), element('p', message),
+      element('small', dateFormat(row.created), 'shop-muted'));
+    if (row.state === 'draft') item.append(badge('draft'), button('preview', () => updatePreview(row, products)));
+    else {
+      item.append(badge(row.state === 'done' ? 'updateComplete' : 'updateRemaining'),
+        element('small', updateSummary(row), 'shop-muted'),
+        button('preview', () => updatePreview(row, products)));
+    }
+    panel.append(item);
+  }
+}
+function updateSummary(row) {
+  return ['updateSent', 'updateFailed', 'updateSkipped', 'updateUncertain', 'updateRemaining']
+    .map((key, i) => t(key) + ' ' + [row.sent, row.failed, row.skipped, row.uncertain, row.remaining][i]).join(' · ');
+}
+function updateForm(products) {
+  const panel = sheet('updateCompose');
+  const label = element('label', t('products'));
+  const choices = element('select');
+  choices.required = true;
+  choices.name = 'product';
+  for (const product of products.filter(item => item.status === 'live')) {
+    const option = element('option', product.name);
+    option.value = product.id;
+    choices.append(option);
+  }
+  if (!choices.options.length) { panel.append(element('p', t('empty'))); return; }
+  label.append(choices);
+  const form = element('form');
+  form.append(label, field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true }));
+  formButton(form, 'preview', async data => {
+    const row = await api('shop-update-save', data, true);
+    updatePreview(row, products);
+  });
+  panel.append(form);
+}
+function updatePreview(row, products) {
+  const panel = sheet('preview');
+  panel.append(element('pre', row.name + '\n\n' + row.text, 'shop-pre'),
+    element('p', t('updateRecipients') + ' · ' + row.audience, 'shop-muted'),
+    button('updateHistory', () => updateCenter(products)));
+  if (row.state !== 'draft') {
+    panel.append(element('p', updateSummary(row), 'shop-muted'));
+    return;
+  }
+  if (!row.audience) { panel.append(element('p', t('updateNoAudience'), 'shop-note')); return; }
+  const form = element('form');
+  formButton(form, 'sendUpdate', async () => {
+    const queued = await api('shop-update-send', { id: row.id, expected: row.audience }, true);
+    updatePreview(queued, products);
+    dialog.querySelector('.shop-sheet').append(element('p', t('updateQueued'), 'shop-note'));
   });
   panel.append(form);
 }
