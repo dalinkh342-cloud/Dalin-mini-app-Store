@@ -211,3 +211,34 @@ test('developer submissions require approval and cannot enable checkout',t=>{
  assert.equal(call('1','shop-product-save',{...shop.product(submitted.id),editing:true,status:'hidden'}).status,200);
  assert.equal(shop.product(submitted.id).developerId,'3');
 });
+
+test('manual USD settlements reserve payouts, reject duplicates, and isolate developer data',t=>{
+ const {call,store,now}=setup(t);
+ store.save('shop_developers',{id:'3',name:'Dev A',state:'approved'},now());
+ store.save('shop_developers',{id:'4',name:'Dev B',state:'approved'},now());
+ store.save('shop_products',{id:'ext-finance',name:'Demo',developerId:'3',developerName:'Dev A',status:'live',stars:null,cents:null},now());
+ const sale={product:'ext-finance',gross:10001,bps:1500,reference:'BANK-001',confirmed:true};
+ assert.equal(call('3','shop-finance-record',sale).status,403);
+ assert.equal(call('1','shop-finance-record',{...sale,confirmed:false}).status,400);
+ const row=call('1','shop-finance-record',sale).body;
+ assert.equal(call('1','shop-finance-record',{...sale,reference:'bank-001'}).status,409);
+ const own=()=>call('3','shop-finance').body;
+ assert.deepEqual(own().totals,{gross:10001,commission:1500,earnings:8501,pending:0,paid:0,available:8501});
+ assert.equal(call('4','shop-finance').body.sales.length,0);
+ assert.equal(call('3','shop-finance-admin').status,403);
+ assert.equal(call('3','shop-payout-request',{amount:8502}).status,409);
+ const payout=call('3','shop-payout-request',{amount:5000}).body;
+ assert.equal(own().totals.available,3501);
+ assert.equal(call('3','shop-payout-request',{amount:3502}).status,409);
+ assert.equal(call('1','shop-finance-void',{id:row.id,reason:'correction'}).status,409);
+ assert.equal(call('3','shop-payout-resolve',{id:payout.id,state:'paid',reference:'P-001',confirmed:true}).status,403);
+ assert.equal(call('1','shop-payout-resolve',{id:payout.id,state:'paid',reference:'P-001'}).status,400);
+ assert.equal(call('1','shop-payout-resolve',{id:payout.id,state:'paid',reference:'P-001',confirmed:true}).status,200);
+ assert.equal(call('1','shop-payout-resolve',{id:payout.id,state:'paid',reference:'P-002',confirmed:true}).status,409);
+ assert.equal(own().totals.paid,5000);
+ const p2=call('3','shop-payout-request',{amount:3501}).body;
+ assert.equal(call('1','shop-payout-resolve',{id:p2.id,state:'rejected'}).status,200);
+ assert.equal(own().totals.available,3501);
+ assert.equal(call('1','shop-finance-admin').body.audit.length,5);
+ assert.equal(call('4','shop-buy',{product:'ext-finance',company:'Acme'}).status,409);
+});

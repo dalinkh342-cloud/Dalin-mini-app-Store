@@ -1,3 +1,4 @@
+import { createFinance } from './shop-finance.js';
 import { createShopUpdates } from './shop-updates.js';
 import { cambodiaDayStart, shopOrderNeedsPayment, summarizeShop, unansweredThreadIds } from './shop-dashboard.js';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -396,7 +397,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     return result(submissionView(store.save('shop_submissions',{...row,state:body.state,updated:now(),moderatedBy:user,revision:row.revision+1},now())));
   }
+  const finance = createFinance({store, product, productsList, developer, owner, now});
   function api(user, body, profile = {}) {
+    if(body.action==='shop-finance')return finance.read(user,false);
+    if(body.action==='shop-finance-admin')return finance.read(user,true);
     if(body.action==='shop-developer')return result({profile:developer(user),submissions:store.all('shop_submissions').filter(r=>r.developerId===user).sort((a,b)=>b.updated-a.updated).map(submissionView)});
     if(body.action==='shop-developer-admin'){
       if(!owner(user))return failure('forbidden',403);
@@ -480,7 +484,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -490,6 +494,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
       let response;
       switch (body.action) {
+        case 'shop-finance-record': case 'shop-finance-void': case 'shop-payout-request': case 'shop-payout-resolve': response=finance.write(user,body);break;
         case 'shop-developer-register': response=registerDeveloper(user,body);break;
         case 'shop-developer-moderate': response=moderateDeveloper(user,body);break;
         case 'shop-submission-save': response=submitApp(user,body);break;
