@@ -5,6 +5,23 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  mediaLibrary:['បណ្ណាល័យមេឌៀ','Media Library'],
+  mediaUpload:['ផ្ទុកឯកសារ','Upload media'],
+  mediaChoose:['ជ្រើសពីបណ្ណាល័យ','Choose from library'],
+  mediaFile:['ជ្រើសរូបភាព ឬវីដេអូ','Choose image or video'],
+  mediaPublic:['ខ្ញុំយល់ព្រមថាឯកសារនេះនឹងមានតំណសាធារណៈ។ មិនត្រូវផ្ទុកឯកសារសម្ងាត់ ឬទិន្នន័យអតិថិជន។','I understand this file will have a public URL. Do not upload confidential or customer data.'],
+  mediaLimits:['JPG/PNG ≤ 5 MB; MP4 ≤ 20 MB; សរុប 256 MB / 200 ឯកសារ។','JPG/PNG ≤ 5 MB; MP4 ≤ 20 MB; total 256 MB / 200 files.'],
+  mediaEmpty:['មិនទាន់មានឯកសារ','No media yet'],
+  mediaUploaded:['បានផ្ទុកឯកសារ','Media uploaded'],
+  mediaDuplicate:['ឯកសារនេះមានរួចហើយ','Existing file reused'],
+  mediaCopy:['ចម្លងតំណ','Copy URL'],
+  mediaUse:['ប្រើឯកសារនេះ','Use this file'],
+  media_type:['ប្រភេទឯកសារមិនត្រឹមត្រូវ','Invalid or unsupported file type'],
+  media_size:['ឯកសារធំពេក','File too large'],
+  media_quota:['បណ្ណាល័យពេញ','Library limit reached'],
+  media_busy:['កំពុងផ្ទុកឯកសារផ្សេង','Another upload is in progress'],
+  media_public_required:['ត្រូវយល់ព្រមលើតំណសាធារណៈ','Public URL consent required'],
+  media_unavailable:['មិនមានកន្លែងផ្ទុក','Storage unavailable'],
   presentationTitle:['ការបង្ហាញផលិតផល','App presentation'],
   presentationCover:['តំណរូបគម្របសាធារណៈ','Public cover image URL'],
   presentationScreens:['តំណ Screenshot (អតិបរមា ៥ បន្ទាត់)','Public screenshot URLs (up to 5 lines)'],

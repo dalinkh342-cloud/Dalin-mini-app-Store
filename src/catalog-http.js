@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { mediaLibrary } from './media-library.js';
 import { maxVideoBytes, readVideo, uploadReceipt } from './publishing-video.js';
 
 const maxBody = 16_384;
@@ -18,6 +19,7 @@ const files = {
   'view-developer.js': ['view-developer.js', 'text/javascript; charset=utf-8'],
   'view-orders.js': ['view-orders.js', 'text/javascript; charset=utf-8'],
   'view-owner.js': ['view-owner.js', 'text/javascript; charset=utf-8'],
+  'view-media.js': ['view-media.js', 'text/javascript; charset=utf-8'],
   'view-studio.js': ['view-studio.js', 'text/javascript; charset=utf-8'],
   'workspace-nav.js': ['workspace-nav.js', 'text/javascript; charset=utf-8'],
   'premium.css': ['premium.css', 'text/css; charset=utf-8'],
@@ -91,11 +93,27 @@ async function readBody(req) {
 export function catalogHandler({ config, bot, telegram }) {
   if (!config.catalogOrigin) return;
   let uploading = false;
+  const media=mediaLibrary(config);
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     try {
       const path = req.url.split('?', 1)[0].slice(root.length);
+      if(path.startsWith('media/')){
+        if(!media||!await media.serve(req,res,path.slice(6)))return json(res,404,{error:'not_found'});
+        return;
+      }
+      if(path==='media-upload'||path==='media-list'){
+        const reject=(status,error)=>{req.resume();return json(res,status,{error});};
+        if(req.method!=='POST')return reject(405,'method');
+        if(req.headers.origin&&req.headers.origin!==config.catalogOrigin)return reject(403,'origin');
+        const profile=telegramProfile(req.headers['x-telegram-init-data'],config.token);
+        if(!profile)return reject(401,'telegram_session');
+        if(!config.owners?.has(String(profile.id)))return reject(403,'forbidden');
+        if(!media)return reject(503,'media_unavailable');
+        if(path==='media-list'){req.resume();return json(res,200,await media.list());}
+        const answer=await media.upload(req);return json(res,answer.status,answer.body);
+      }
       if (path === 'publishing-video') {
         const reject = (status, error) => {
           req.resume();

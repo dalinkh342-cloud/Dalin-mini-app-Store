@@ -140,7 +140,7 @@ function productDetail(p) {
   }
   const links = platformActions(p);
   if (links.childElementCount) panel.append(element('h3', t('platformTitle'), 'shop-section-title'), links);
-  if (p.stars && !p.promotionEnds) panel.append(element('h3',t('presentationPrice'),'shop-section-title'),element('p', p.stars + ' ' + t('stars')+' / '+t('presentationMonthly'), 'shop-money'));
+  if (p.stars && !p.promotionEnds) panel.append(element('h3',t('presentationPrice'),'shop-section-title'),element('p', p.stars + ' ' + t('stars'), 'shop-money'));
   if (p.promotionEnds) panel.append(element('div',
     t('sale') + ' · ' + p.regularStars + ' → ' + p.stars + ' Stars\n' + dateFormat(p.promotionEnds), 'shop-promo'));
   const controls = element('div', undefined, 'shop-actions shop-detail-actions');
