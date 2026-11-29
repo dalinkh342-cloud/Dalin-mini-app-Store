@@ -1,12 +1,12 @@
 @font-face {
   font-family: Khmer;
-  src: url(khmer.ttf) format("truetype");
+  src: url(khmer.woff2) format("woff2"), url(khmer.ttf) format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Khmer;
-  src: url(khmer-bold.ttf) format("truetype");
+  src: url(khmer-bold.woff2) format("woff2"), url(khmer-bold.ttf) format("truetype");
   font-weight: 700;
   font-display: swap;
 }
@@ -26,7 +26,7 @@ button:disabled, select:disabled { opacity: .67; cursor: wait; }
 .shell { width: min(100%, 36rem); margin-inline: auto; padding-inline: clamp(1rem, 5vw, 1.65rem); }
 .app-bar { background: #fff; border-bottom: 1px solid #e2d9f0; }
 .nav { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-.brand { display: flex; align-items: center; gap: .65rem; line-height: 1.25; }
+.brand { display: flex; align-items: center; gap: .65rem; line-height: 1.5; }
 .brand strong { font-size: clamp(.95rem, 4vw, 1.15rem); }
 .brand small { display: block; color: var(--muted); margin-top: .15rem; }
 .brand-icon {
@@ -39,7 +39,7 @@ button:disabled, select:disabled { opacity: .67; cursor: wait; }
   background: #efe9fa; color: var(--purple); cursor: pointer; font-size: .9rem; font-weight: 700;
 }
 .content { padding-top: 1.2rem; padding-bottom: max(1.75rem, env(safe-area-inset-bottom)); }
-h1 { font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.45; margin: 0; }
+h1 { font-size: clamp(1.55rem, 6vw, 2.15rem); line-height: 1.55; margin: 0; }
 .intro { color: var(--muted); margin: .4rem 0 1.15rem; }
 .products { display: grid; gap: .8rem; }
 .product {

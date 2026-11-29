@@ -56,7 +56,9 @@ function checkout(item) {
     field('អ៊ីមែលសម្រាប់ក្រុមលក់ទាក់ទង', 'email', 'contact', 230));
   const send = el('button', 'បង្កើត KHQR', 'primary');
   send.type = 'submit';
-  form.append(send, button('ត្រឡប់', back));
+  const actions = el('div', undefined, 'shop-actions');
+  actions.append(send, button('ត្រឡប់', back));
+  form.append(actions);
   const requestId = crypto.randomUUID();
   form.onsubmit = async event => {
     event.preventDefault();
@@ -99,23 +101,42 @@ const states = {
 function showOrder(order) {
   tell('');
   const body = el('section', undefined, 'shop-bill');
-  body.append(el('h2', order.name), el('p', order.id + ' · $' + order.amount, 'shop-money'),
-    el('p', states[order.status] || order.status, ['paid', 'delivered'].includes(order.status) ? 'shop-promo' : 'shop-muted'));
+  const complete = ['paid', 'delivered'].includes(order.status);
+  if (complete) {
+    const success = el('p', states[order.status], 'shop-promo');
+    success.setAttribute('role', 'status');
+    body.append(success);
+  }
+  body.append(el('h2', order.name), el('p', order.id + ' · $' + order.amount, 'shop-money'));
+  if (!complete) body.append(el('p', states[order.status] || order.status, 'shop-muted'));
+  const actions = el('div', undefined, 'shop-actions khqr-actions');
   if (order.image) {
+    const qrCard = el('figure', undefined, 'khqr-card');
     const image = el('img', undefined, 'shop-qr');
     image.src = order.image;
     image.alt = 'KHQR · ' + order.id;
-    body.append(image);
+    qrCard.append(image, el('figcaption', order.name + ' · $' + order.amount));
+    body.append(qrCard);
     if (order.deeplink) {
-      const link = el('a', 'បើក ABA Mobile', 'shop-link');
+      const link = el('a', 'បើក ABA Mobile', 'shop-pay-link primary');
       link.href = order.deeplink;
-      body.append(link);
+      actions.append(link);
     }
-    body.append(el('p', 'ស្កេន KHQR រួចទុកទំព័រនេះបើក ដើម្បីមើលលទ្ធផល។', 'shop-muted'));
+    const save = el('a', 'រក្សាទុករូប KHQR', 'shop-pay-link');
+    save.href = order.image;
+    save.download = 'khqr-' + order.id + '.png';
+    actions.append(save);
   } else if (order.status === 'pending') {
     body.append(el('p', 'KHQR មិនអាចបង្ហាញបាន ឬបានផុតកំណត់។ សូមរង់ចាំលទ្ធផលពីធនាគារ។', 'shop-muted'));
   }
-  body.append(button('ពិនិត្យស្ថានភាព', checkOrder), button('ត្រឡប់ទៅហាង', back));
+  if (order.status === 'pending') {
+    const indicator = el('p', 'កំពុងពិនិត្យស្ថានភាពរៀងរាល់ ១០ វិនាទី…', 'shop-note');
+    indicator.setAttribute('role', 'status');
+    body.append(indicator);
+    actions.append(button('ពិនិត្យស្ថានភាព', checkOrder));
+  }
+  actions.append(button('ត្រឡប់ទៅហាង', back, complete));
+  body.append(actions);
   panel.replaceChildren(body);
   clearTimeout(timer);
   if (order.status === 'pending') timer = setTimeout(checkOrder, 10_000);

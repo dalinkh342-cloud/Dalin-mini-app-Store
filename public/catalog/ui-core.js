@@ -1,0 +1,232 @@
+import { telegram as tg, confirmAction, haptic, bindDialog } from './telegram-ui.js';
+const root = document.querySelector('#shop-root');
+const dialog = document.querySelector('#shop-dialog');
+const language = document.querySelector('#language');
+const status = document.querySelector('#status');
+const dictionary = {
+  loading: ['កំពុងផ្ទុក…', 'Loading…'],
+  openChat: ['បើកសារ', 'Open chat'],
+  open: ['កំពុងបើក', 'Open'],
+  closed: ['បានបិទ', 'Closed'],
+  confirmCloseThread: ['បិទការសន្ទនានេះ?', 'Close this conversation?'],
+  backToStudio: ['ត្រឡប់ទៅផ្ទាំងផ្សាយដំណឹង', 'Back to Studio'],
+  studioUploading: ['កំពុងផ្ទុកវីដេអូ…', 'Uploading video…'],
+  invoicePaid: ['ការទូទាត់បានជោគជ័យ។', 'Payment successful.'],
+  invoicePending: ['កំពុងរង់ចាំការបញ្ជាក់ពី Telegram។', 'Waiting for Telegram to confirm payment.'],
+  invoiceCancelled: ['បានបោះបង់ការទូទាត់។', 'Payment cancelled.'],
+  botUpdates: ['ផ្ទាំងផ្សាយដំណឹង', 'Publishing Studio'],
+  studioRecipient: ['គោលដៅសារ', 'Destination'],
+  studioContent: ['មាតិកាដំណឹង', 'Message content'],
+  studioGroup: ['ក្រុមលក់ប្រើសម្រាប់សំណើ និងការងារផ្ទៃក្នុង។', 'The sales group handles requests and internal work.'],
+  studioChannelDesc: ['បង្ហោះប្រកាសមួយក្នុង Channel', 'Publish one post in a channel'],
+  studioSubsDesc: ['ផ្ញើសារផ្ទាល់ទៅអ្នកដែលជាវផលិតផល', 'Send private bot messages to product subscribers'],
+  studioTestDesc: ['ផ្ញើទៅ Bot Chat របស់ Owner តែម្នាក់', 'Send only to the owner’s bot chat'],
+  studioChannelTarget: ['Channel សម្រាប់ផ្សាយ', 'Channel to publish to'],
+  studioChannelDefault: ['ទុកទទេដើម្បីប្រើ Channel ដែលបានភ្ជាប់។', 'Leave blank to use the configured channel.'],
+  studioCTA: ['តំណប៊ូតុងបើក Channel (ជាជម្រើស)', 'Open channel button link (optional)'],
+  studioVideo: ['វីដេអូ', 'Video'],
+  studioCaption: ['អត្ថបទភ្ជាប់', 'Caption'],
+  studioVideoURL: ['តំណ MP4 ផ្ទាល់', 'Direct MP4 link'],
+  studioVideoFile: ['ជ្រើសឯកសារ MP4', 'Choose MP4 file'],
+  studioVideoNote: ['រហូតដល់ 20 MB។ ពេលមើលជាមុន Bot នឹងផ្ទុកឯកសារទៅ Chat ផ្ទាល់របស់អ្នក។', 'Up to 20 MB. Opening the preview uploads the file to your private bot chat.'],
+  studioVideoAttached: ['បានភ្ជាប់ឯកសារវីដេអូ', 'Uploaded video attached'],
+  studioMediaLimit: ['អត្ថបទភ្ជាប់អាចមានរហូតដល់ ៩៥០ តួអក្សរ។', 'Captions can include up to 950 characters.'],
+  studioConfirm: ['បញ្ជាក់ការផ្ញើទៅ', 'Confirm sending to'],
+  studioNext: ['ពិនិត្យមុនផ្ញើ', 'Review before sending'],
+  update_channel_changed: ['Channel បានផ្លាស់ប្តូរ។ សូមពិនិត្យម្តងទៀត។', 'The channel changed. Review the destination again.'],
+  update_video_invalid: ['ជ្រើសឯកសារ MP4 ឬប្រើតំណ HTTPS ទៅ MP4។', 'Choose an MP4 file or use a direct HTTPS MP4 link.'],
+  update_video_size: ['វីដេអូលើស 20 MB។ សូមជ្រើសឯកសារតូចជាងនេះ។', 'The video exceeds 20 MB. Choose a smaller file.'],
+  update_video_busy: ['កំពុងផ្ទុកវីដេអូមួយទៀត។ សូមរង់ចាំបន្តិច។', 'Another video is uploading. Try again shortly.'],
+  update_video_upload: ['ផ្ទុកវីដេអូមិនបាន។ សូមបើក Bot Chat ចុច Start ហើយសាកម្តងទៀត។', 'Could not upload. Open the bot chat, tap Start and retry.'],
+  sendUpdate: ['ផ្ញើដំណឹងឥឡូវនេះ', 'Send update now'],
+  manageUpdates: ['គ្រប់គ្រងការទទួលដំណឹង', 'Manage product updates'],
+  updateHelp: ['ជ្រើសផលិតផល និងកន្លែងផ្ញើ រួចមើលសារជាមុន។', 'Choose a product and a destination, then preview your update.'],
+  updateTo: ['ផ្ញើទៅ', 'Send to'],
+  updateSubscribers: ['អ្នកជាវដំណឹងផលិតផល', 'Product subscribers'],
+  updateChannel: ['Telegram Channel', 'Telegram channel'],
+  updateAllProducts: ['ជ្រើសផលិតផលទាំងអស់', 'Select all products'],
+  updateChooseProducts: ['សូមធីកផលិតផលយ៉ាងតិចមួយ។', 'Select at least one product.'],
+  updateChannelLink: ['តំណ Telegram Channel (ជាជម្រើស)', 'Telegram channel link (optional)'],
+  updateOpenChannel: ['បើក Channel', 'Open channel'],
+  updateChannelDestinationHint: ['តំណសាធារណៈកំណត់ Channel ដែល Bot នឹងផ្សាយទៅ។ សម្រាប់តំណអញ្ជើញឯកជន ការផ្សាយប្រើ Channel ដែលបានកំណត់ក្នុងប្រព័ន្ធ។', 'A public link sets the channel to publish to. Private invite links use the channel configured for the bot.'],
+  updateChannelSubscriberHint: ['ភ្ជាប់ប៊ូតុងបើក Channel ជាមួយសារដែលផ្ញើទៅអ្នកជាវ។', 'Attach an Open channel button to the message sent to subscribers.'],
+  updateFormat: ['ទម្រង់ដំណឹង', 'Update format'],
+  updateText: ['អត្ថបទ', 'Text only'],
+  updateBanner: ['រូបបដា Dalin Mini Apps', 'Dalin Mini Apps banner'],
+  updateBannerLimit: ['សារជាមួយរូបបដាអាចមានរហូតដល់ ៩៥០ តួអក្សរ។', 'Messages with a banner can include up to 950 characters.'],
+  updateTest: ['ផ្ញើសាកមកខ្ញុំ', 'Send test to me'],
+  updateTestStatus: ['សារសាកល្បង', 'Test message'],
+  updateTestHelp: ['បើក Chat របស់ Bot ហើយចុច Start ដើម្បីទទួលសារសាកល្បង។', 'Open the bot chat and tap Start to receive the test message.'],
+  updateCompose: ['សរសេរដំណឹងថ្មី', 'Compose an update'],
+  updateHistory: ['ប្រវត្តិដំណឹង', 'Update history'],
+  updateRecipients: ['អ្នកទទួលដំណឹង', 'Recipients'],
+  updateSent: ['ផ្ញើបាន', 'Sent'],
+  updateFailed: ['ផ្ញើមិនបាន', 'Failed'],
+  updateSkipped: ['បានរំលង', 'Skipped'],
+  updateUncertain: ['មិនអាចបញ្ជាក់', 'Unconfirmed'],
+  updateRemaining: ['កំពុងរង់ចាំ', 'Pending'],
+  updateComplete: ['បានដំណើរការរួច', 'Completed'],
+  updateQueued: ['បានដាក់ក្នុងជួរផ្ញើ។', 'Added to the delivery queue.'],
+  updateSubscribeLink: ['បើក Bot ដើម្បីទទួលដំណឹង', 'Open bot to subscribe'],
+  updateCopyInvite: ['ចម្លងតំណអញ្ជើញ', 'Copy subscription link'],
+  updateInviteCopied: ['បានចម្លងតំណ។', 'Link copied.'],
+  updateCount: ['ពិនិត្យចំនួនអ្នកទទួលឡើងវិញ', 'Refresh recipient count'],
+  updateSubscribeHint: ['ក្នុង Bot ចុច Start រួចចុច «ទទួលដំណឹង»។ ត្រឡប់មកពិនិត្យចំនួនអ្នកទទួលឡើងវិញ។', 'In the bot, tap Start, then Subscribe. Return here and refresh the recipient count.'],
+  updateNoAudience: ['មិនទាន់មានអ្នកជ្រើសទទួលដំណឹងសម្រាប់ផលិតផលនេះទេ។', 'This product has no subscribers yet.'],
+  updateChanged: ['ចំនួនអ្នកទទួលបានផ្លាស់ប្តូរ។ សូមបើកប្រវត្តិដំណឹង រួចមើលសារម្តងទៀត។', 'The recipient count changed. Reopen the draft from Update history.'],
+  allRecords: ['មើលទាំងអស់', 'View all'],
+  shop: ['ហាង', 'Shop'], owner: ['ម្ចាស់ហាង', 'Owner'], messages: ['សារ', 'Messages'],
+  orders: ['ការបញ្ជាទិញ', 'Orders'], title: ['កម្មវិធីរបស់យើង', 'Our Mini Apps'],
+  intro: ['ជ្រើសកម្មវិធីសម្រាប់អាជីវកម្មរបស់អ្នក។', 'Choose an app for your business.'],
+  contact: ['ជជែកជាមួយអ្នកលក់', 'Chat with sales'], details: ['មើលលម្អិត', 'View details'],
+  openTrial: ['ព័ត៌មានសាកល្បងក្នុង Bot', 'Trial details in chat'],
+  requests: ['សំណើសាកល្បងរបស់ខ្ញុំ', 'My trial requests'], close: ['បិទ', 'Close'],
+  preview: ['មើលជាមុន', 'Preview'], publish: ['ផ្សាយទៅ Channel', 'Publish to channel'],
+  products: ['ផលិតផល', 'Products'], promos: ['ប្រូម៉ូសិន', 'Promotions'],
+  add: ['បន្ថែមផលិតផល', 'Add product'], edit: ['កែព័ត៌មាន', 'Edit'],
+  hide: ['លាក់ពីហាង', 'Hide from shop'], restore: ['ដាក់លក់', 'Publish product'],
+  draft: ['ព្រាង', 'Draft'], live: ['កំពុងលក់', 'Published'], hidden: ['បានលាក់', 'Hidden'],
+  name: ['ឈ្មោះផលិតផល', 'Product name'], key: ['លេខកូដផលិតផល', 'Product key'],
+  km: ['ពិពណ៌នាខ្មែរ', 'Khmer description'], en: ['ពិពណ៌នាអង់គ្លេស', 'English description'],
+  image: ['តំណរូបភាព HTTPS', 'HTTPS image URL'], trial: ['តំណសាកល្បង HTTPS', 'HTTPS trial URL'],
+  starsPrice: ['តម្លៃ Stars សម្រាប់ ១ ខែ', 'Stars price for one month'],
+  webPrice: ['តម្លៃ USD សម្រាប់ហាង Web', 'USD price for web shop'],
+  state: ['ស្ថានភាព', 'Status'], save: ['រក្សាទុក', 'Save'],
+  stars: ['Stars / ខែ', 'Stars / month'], buy: ['ទិញដោយ Stars', 'Buy with Stars'],
+  company: ['ឈ្មោះក្រុមហ៊ុន', 'Company name'],
+  sendInvoice: ['ផ្ញើវិក្កយបត្រ', 'Send invoice'], sentInvoice: ['បើក Telegram Chat ដើម្បីមើលវិក្កយបត្រ។', 'Open the bot chat to see the invoice.'],
+  chatText: ['សរសេរសារ', 'Write a message'], send: ['ផ្ញើ', 'Send'],
+  empty: ['មិនទាន់មានកំណត់ត្រា។', 'No records yet.'],
+  closeThread: ['បិទការសន្ទនា', 'Close conversation'],
+  refresh: ['ធ្វើបច្ចុប្បន្នភាព', 'Refresh'],
+  openBot: ['សូមបើកតាមប៊ូតុង «មើលផលិតផល» ក្នុង Telegram Bot។', 'Open this from the View products button in the Telegram bot.'],
+  expired: ['សូមបិទ ហើយបើក Mini App ឡើងវិញ។', 'Close and reopen the Mini App.'],
+  failed: ['មានបញ្ហា។ សូមសាកម្តងទៀត។', 'Something went wrong. Please try again.'],
+  saved: ['បានរក្សាទុក។', 'Saved.'], sent: ['បានផ្ញើ។', 'Sent.'], busy: ['កំពុងដំណើរការ…', 'Working…'],
+  promoAdd: ['បង្កើតប្រូម៉ូសិន', 'New promotion'], promoPrice: ['តម្លៃពិសេស (Stars)', 'Sale price (Stars)'],
+  promoDate: ['ថ្ងៃផុតកំណត់ (ម៉ោងកម្ពុជា)', 'End date (Cambodia time)'],
+  promoVideo: ['តំណវីដេអូ MP4 (ជាជម្រើស)', 'MP4 video URL (optional)'],
+  promoNote: ['សារបន្ថែម', 'Additional note'], sale: ['តម្លៃប្រូម៉ូសិន', 'Sale price'],
+  queued: ['កំពុងរង់ចាំផ្សាយ', 'Queued'], sending: ['កំពុងផ្សាយ', 'Publishing'],
+  published: ['បានផ្សាយ', 'Published'], ended: ['បានបញ្ចប់', 'Ended'],
+  endPromo: ['បញ្ចប់ប្រូម៉ូសិន', 'End promotion'], confirmEnd: ['បញ្ចប់តម្លៃពិសេសនេះ?', 'End this sale price?'], uncertain: ['ត្រូវពិនិត្យប្រកាសក្នុង Channel', 'Check the channel for the post'],
+  pending: ['រង់ចាំទូទាត់', 'Awaiting payment'], paid: ['បានបង់ · រង់ចាំបើកសិទ្ធិ', 'Paid · awaiting access'],
+  delivered: ['បានបើកសិទ្ធិ', 'Access activated'], refunded: ['បានសងប្រាក់', 'Refunded'],
+  refund_pending: ['កំពុងសងប្រាក់', 'Refund pending'], refund_failed: ['ការសងប្រាក់បរាជ័យ', 'Refund failed'], review: ['ត្រូវពិនិត្យ', 'Needs review'],
+  fulfill: ['កត់ថាបានបើកសិទ្ធិ', 'Mark access activated'], refund: ['សង Stars', 'Refund Stars'],
+  confirmFulfill: ['អ្នកបានបើកសិទ្ធិជូនក្រុមហ៊ុនក្នុងកម្មវិធីពិតរួចហើយមែនទេ?', 'Have you already activated access for this company in the actual product?'],
+  confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
+};
+const errors = {
+  update_no_audience: dictionary.updateNoAudience,
+  update_invalid: ['សូមពិនិត្យផលិតផល តំណ Telegram Channel និងប្រវែងសារ។', 'Check the products, Telegram channel link, and message length.'],
+  update_unavailable: ['សេចក្តីព្រាងនេះលែងអាចផ្ញើបាន។ សូមបង្កើតសារថ្មី។', 'This draft can no longer be sent. Compose a new update.'],
+  update_audience_changed: dictionary.updateChanged,
+  promo_stale: ['មានប្រូម៉ូសិនសកម្ម ឬតម្លៃដើមបានផ្លាស់ប្តូរ។', 'An offer is active or the original price has changed.'],
+  promo_active: ['មានប្រូម៉ូសិនសកម្មសម្រាប់ផលិតផលនេះ។', 'This product has an active promotion.'],
+  promo_invalid: ['តម្លៃពិសេសត្រូវតិចជាងតម្លៃដើម និងមានថ្ងៃផុតកំណត់ត្រឹមត្រូវ។', 'Use a sale price below the regular price and a valid end date.'],
+  channel_unconfigured: ['សូមភ្ជាប់ Telegram Channel មុនផ្សាយ។', 'Configure the Telegram channel first.'],
+  product_conflict: ['ទិន្នន័យបានផ្លាស់ប្តូរ។ សូមបើកផលិតផលឡើងវិញ។', 'The product changed. Reopen it and try again.'],
+  product_invalid: ['សូមពិនិត្យឈ្មោះ ព័ត៌មាន តម្លៃ និងតំណ HTTPS។', 'Check the name, descriptions, prices and HTTPS links.'],
+  order_pending: ['មានការបញ្ជាទិញកំពុងដំណើរការ។ សូមមើលផ្ទាំងការបញ្ជាទិញ។', 'An order is in progress. Check Orders.'],
+  checkout_disabled: ['ផលិតផលនេះមិនទាន់អាចទូទាត់បាន។', 'Checkout is unavailable for this product.'],
+  thread_closed: ['ការសន្ទនានេះបានបិទ។', 'This conversation has been closed.'],
+  company_required: ['សូមបញ្ចូលឈ្មោះក្រុមហ៊ុន។', 'Enter a company name.'],
+};
+const state = { lang: 'km', session: undefined, currentFilter: undefined };
+let router;
+function installNavigation(render) { router = render; }
+function navigate(...args) { return router(...args); }
+const t = key => (dictionary[key] || [key, key])[state.lang === 'en' ? 1 : 0];
+const msg = key => errors[key]?.[state.lang === 'en' ? 1 : 0] || t(dictionary[key] ? key : 'failed');
+function element(tag, text, cls) {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (cls) item.className = cls;
+  return item;
+}
+function show(key) { status.hidden = !key; status.textContent = key ? msg(key) : ''; }
+function button(label, call, primary = false) {
+  const item = element('button', t(label), primary ? 'primary' : '');
+  item.type = 'button';
+  item.onclick = async () => {
+    if (primary || label === 'close') haptic();
+    item.disabled = true;
+    try { await call(); } catch (error) { show(error.message); }
+    finally { item.disabled = false; }
+  };
+  return item;
+}
+const requests = new Map();
+async function api(action, fields = {}, change = false) {
+  const key = change ? JSON.stringify([action, fields]) : '';
+  let requestId = requests.get(key);
+  if (change && !requestId) {
+    if (requests.size >= 100) requests.delete(requests.keys().next().value);
+    requestId = crypto.randomUUID();
+    requests.set(key, requestId);
+  }
+  const response = await fetch('api', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: tg.initData, action, ...fields, requestId }),
+    signal: AbortSignal.timeout(12_000),
+  });
+  const answer = await response.json();
+  if (key && (response.ok || response.status < 500)) requests.delete(key);
+  if (!response.ok) throw new Error(response.status === 401 ? 'expired' : answer.error || 'failed');
+  return answer;
+}
+function sheet(title) {
+  const body = element('section', undefined, 'shop-surface shop-sheet');
+  const header = element('div', undefined, 'shop-sheet-head');
+  const h = element('h2', t(title));
+  h.id = 'shop-dialog-title';
+  header.append(h, button('close', () => dialog.close()));
+  body.append(header);
+  dialog.replaceChildren(body);
+  if (!dialog.open) {
+    dialog.showModal();
+    haptic();
+    dialog.dispatchEvent(new Event('shop:opened'));
+  }
+  return body;
+}
+function badge(key) {
+  return element('span', t(key), 'shop-badge' + (['open', 'live', 'paid', 'delivered', 'published'].includes(key) ? ' good' : ''));
+}
+function field(key, name, options = {}) {
+  const wrap = element('label', t(key));
+  const input = element(options.tag || 'input');
+  input.name = name;
+  input.value = options.value ?? '';
+  for (const [prop, value] of Object.entries(options)) {
+    if (prop !== 'tag' && prop !== 'value') input[prop] = value;
+  }
+  wrap.append(input);
+  return wrap;
+}
+function formButton(form, key, call, busyKey = 'busy') {
+  const send = element('button', t(key), 'primary');
+  send.type = 'submit';
+  const actions = element('div', undefined, 'shop-actions'), feedback = element('small', undefined, 'shop-form-status');
+  feedback.setAttribute('role', 'status');
+  actions.append(send);
+  form.append(actions, feedback);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (send.disabled) return;
+    send.disabled = true;
+    haptic();
+    const data = Object.fromEntries(new FormData(form));
+    feedback.textContent = t(typeof busyKey === 'function' ? busyKey(data) : busyKey);
+    try { await call(data); feedback.textContent = ''; }
+    catch (error) { feedback.textContent = msg(error.message); }
+    finally { send.disabled = false; }
+  };
+}
+const dateFormat = time => new Intl.DateTimeFormat(state.lang, {
+  timeZone: 'Asia/Phnom_Penh', dateStyle: 'medium', timeStyle: 'short',
+}).format(time);
+bindDialog(dialog);
+export { state, tg, root, dialog, language, t, msg, api, element, button, sheet, badge, field, formButton, show,
+  dateFormat, installNavigation, navigate, confirmAction };

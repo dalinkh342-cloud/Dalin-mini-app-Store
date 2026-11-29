@@ -1,3 +1,4 @@
+import { telegram, haptic, syncTheme } from './telegram-ui.js';
 const copy = {
   km: {
     language: 'ភាសា',
@@ -33,7 +34,6 @@ const copy = {
   },
 };
 
-const telegram = window.Telegram?.WebApp;
 const initData = telegram?.initData;
 const picker = document.querySelector('#language');
 const status = document.querySelector('#status');
@@ -97,6 +97,7 @@ for (const button of buttons) {
       status.scrollIntoView({ block: 'nearest' });
       return;
     }
+    haptic();
     const action = button.dataset.action;
     const requestId = requestIds.get(action) || crypto.randomUUID();
     requestIds.set(action, requestId);
@@ -116,8 +117,9 @@ for (const button of buttons) {
   });
 }
 
-telegram?.ready();
-telegram?.expand();
+syncTheme();
+telegram?.ready?.();
+telegram?.expand?.();
 if (initData) {
   setBusy(true);
   post('session')
