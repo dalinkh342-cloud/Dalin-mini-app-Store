@@ -1,3 +1,4 @@
+import { createNotifications } from './shop-notifications.js';
 import { createFinance } from './shop-finance.js';
 import { createShopUpdates } from './shop-updates.js';
 import { cambodiaDayStart, shopOrderNeedsPayment, summarizeShop, unansweredThreadIds } from './shop-dashboard.js';
@@ -433,7 +434,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return result(submissionView(store.save('shop_submissions',{...row,state:body.state,updated:now(),moderatedBy:user,revision:row.revision+1},now())));
   }
   const finance = createFinance({store, product, productsList, developer, owner, now});
+  const notifications=createNotifications({store,owner,seller,product,now,unanswered:unansweredThreadIds});
   function api(user, body, profile = {}) {
+    if(body.action==='shop-notifications')return notifications.read(user,body.workspace);
     if(body.action==='shop-finance')return finance.read(user,false);
     if(body.action==='shop-finance-admin')return finance.read(user,true);
     if(body.action==='shop-developer')return result({profile:developer(user),submissions:store.all('shop_submissions').filter(r=>r.developerId===user).sort((a,b)=>b.updated-a.updated).map(submissionView)});
@@ -529,6 +532,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
       let response;
       switch (body.action) {
+        case 'shop-notification-read': case 'shop-notification-settings': response=notifications.write(user,body);break;
         case 'shop-finance-record': case 'shop-finance-void': case 'shop-payout-request': case 'shop-payout-resolve': response=finance.write(user,body);break;
         case 'shop-developer-register': response=registerDeveloper(user,body);break;
         case 'shop-developer-moderate': response=moderateDeveloper(user,body);break;
