@@ -128,13 +128,14 @@ function editProduct(p) {
   const panel = sheet(p ? 'edit' : 'add'), form = element('form');form.classList.add('setup-form');
   form.append(element('h3',t('setupBasic')));
   form.append(
-    field('key', 'id', { value: p?.id, readOnly: Boolean(p), required: true, pattern: '[a-z][a-z0-9\\-]{1,23}', maxLength: 24 }),
+    field('key', 'id', { value: p?.id, readOnly: Boolean(p), required: true, maxLength: 24, autocapitalize:'none', spellcheck:false }),
     field('name', 'name', { value: p?.name, required: true, maxLength: 65 }),
     field('km', 'km', { tag: 'textarea', value: p?.km, required: true, maxLength: 240 }),
     field('en', 'en', { tag: 'textarea', value: p?.en, required: true, maxLength: 240 }),
     field('image', 'imageUrl', { type: 'url', value: p?.imageUrl, maxLength: 700 }),
     field('setupTrialLink', 'trialUrl', { type: 'url', value: p?.trialUrl, maxLength: 700 })
   );
+  form.elements.namedItem('id').closest('label').after(element('p',t('productKeyHint'),'shop-muted'));
   form.append(element('p',t('setupTrialNotice'),'shop-muted'));
   const categoryLabel = element('label', t('marketCategory')), category = element('select');
   category.name = 'category';
@@ -170,6 +171,8 @@ function editProduct(p) {
   form.append(label);
   if(!p?.developerId&&!['staffday','luyvio','fleetday'].includes(p?.id)){form.append(field('trialManualDays','manualTrialDays',{type:'number',min:0,max:90,step:1,value:p?.manualTrialDays||0}),element('p',t('trialManualHint'),'shop-muted'));}
   formButton(form, 'save', async data => {
+    data.id=data.id.trim();
+    if(!/^[a-z][a-z0-9-]{1,23}$/.test(data.id))throw new Error('product_key_invalid');
     await api('shop-product-save', { ...data, presentation:{coverUrl:data.coverUrl,screenshots:data.screenshots.split('\n').map(x=>x.trim()).filter(Boolean),demoUrl:data.demoUrl,featured:featured.checked,version:data.version,notesKm:data.notesKm,notesEn:data.notesEn}, editing: Boolean(p), revision: p?.revision, manualTrialDays:data.manualTrialDays===undefined?undefined:Number(data.manualTrialDays),
       stars: data.stars ? Number(data.stars) : null, cents: data.usd ? Math.round(Number(data.usd) * 100) : null }, true);
     dialog.close();

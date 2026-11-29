@@ -145,7 +145,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       return failure('product_invalid');
     }
     if (old?.developerId && (stars !== null || cents !== null)) return failure('developer_checkout_disabled',409);
-    if (Boolean(old) !== Boolean(body.editing)) return failure('product_conflict', 409);
+    if (old && !body.editing) return failure('product_key_exists', 409);
+    if (!old && body.editing) return failure('product_conflict', 409);
     if (old && old.revision !== body.revision) return failure('product_conflict', 409);
     const pendingPromo = promos().some(p => p.product === id && p.expires > now() &&
       ['queued', 'sending', 'published'].includes(p.state));
