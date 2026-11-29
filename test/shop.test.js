@@ -136,3 +136,24 @@ test('my apps exposes only own confirmed purchases and owner-recorded dates', t 
   assert.equal(own().find(x=>x.id==='DS-1001').appUrl,null);
   assert.equal(own().find(x=>x.id==='DS-1002').status,'paid');
 });
+
+test('platform links are owner-managed, validated and never expose legacy trial links', t => {
+  const {call,shop}=setup(t);
+  const input={id:'platformapp',name:'Platform App',km:'កម្មវិធី',en:'App',trialUrl:'https://example.com/private-invite',imageUrl:'',stars:null,cents:null,status:'live',telegramUrl:'https://t.me/ExampleBot/demo',androidUrl:'https://play.google.com/store/apps/details?id=com.example.app',webUrl:'https://example.com/app'};
+  assert.equal(call('3','shop-product-save',input).status,403);
+  for(const bad of [{telegramUrl:'https://t.me.evil.example/ExampleBot'},{androidUrl:'https://example.com/store/apps/details?id=com.example.app'},{webUrl:'javascript:alert(1)'},{webUrl:'https://user:password@example.com'},{webUrl:null}]){
+    assert.equal(call('1','shop-product-save',{...input,...bad}).status,400);
+  }
+  assert.equal(call('1','shop-product-save',input).status,200);
+  const listing=()=>call('3','shop-session').body.products.find(p=>p.id===input.id);
+  assert.equal(listing().telegramUrl,input.telegramUrl);
+  assert.equal(listing().androidUrl,input.androidUrl);
+  assert.equal(listing().webUrl,input.webUrl);
+  assert.equal(listing().trialUrl,undefined);
+  const {telegramUrl,androidUrl,webUrl,...old}=shop.product(input.id);
+  assert.equal(call('1','shop-product-save',{...old,editing:true,name:'Updated App'}).status,200);
+  assert.equal(listing().androidUrl,input.androidUrl);
+  assert.equal(call('1','shop-product-save',{...shop.product(input.id),editing:true,androidUrl:''}).status,200);
+  assert.equal(listing().androidUrl,'');
+  assert.equal(listing().webUrl,input.webUrl);
+});

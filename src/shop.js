@@ -28,6 +28,22 @@ function https(value) {
   return url?.protocol === 'https:' && !url.username && !url.password && value.length <= 700 ? url.href : null;
 }
 
+const platformKeys = ['telegramUrl', 'androidUrl', 'webUrl'];
+function platformUrl(key, input) {
+  if (typeof input !== 'string' || input.trim().length > 700) return null;
+  const value = https(input.trim());
+  if (!value) return value;
+  const u = new URL(value);
+  if (key === 'telegramUrl' && (u.hostname !== 't.me' || u.port ||
+      !/^\/[A-Za-z][A-Za-z0-9_]{4,31}(?:\/[A-Za-z0-9_]{1,64})?\/?$/.test(u.pathname))) return null;
+  if (key === 'androidUrl' && (u.hostname !== 'play.google.com' || u.port ||
+      u.pathname !== '/store/apps/details' || !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/.test(u.searchParams.get('id') || ''))) return null;
+  return value;
+}
+function platformLinks(row) {
+  return Object.fromEntries(platformKeys.map(key => [key, platformUrl(key, row?.[key] || '') || '']));
+}
+
 export function createShop({ store, config, clock = Date.now, products = {} }) {
   const defaults = Object.entries(products).map(([id, item]) => ({
     id, name: item.name, km: item.details, en: item.en, status: 'live',
@@ -61,6 +77,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
+    ...platformLinks(row),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl, category: categoryFor(row),
     stars: config.stars ? starsQuote(row.id).amount : null,
     regularStars: config.stars ? row.stars : null,
@@ -72,6 +89,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const km = compact(body.km, 240), en = compact(body.en, 240);
     const old = product(id), trialUrl = https(compact(body.trialUrl, 701));
     const imageUrl = https(compact(body.imageUrl, 701));
+    const links = Object.fromEntries(platformKeys.map(key => [key, platformUrl(key, body[key] === undefined ? (old?.[key] || '') : body[key])]));
+    if (Object.values(links).includes(null)) return failure('platform_link_invalid');
     const category = body.category === undefined ? categoryFor(old || { id }) : body.category;
     if (!categoryIds.has(category)) return failure('product_invalid');
     const stars = body.stars === null ? null : number(body.stars, 10000);
@@ -94,7 +113,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       for (const p of promos().filter(p => p.product === id && p.expires > now() && ['queued', 'published'].includes(p.state))) endPromo(p.id);
     }
     const row = store.save('shop_products', {
-      id, name, km, en, trialUrl, imageUrl, stars, cents, category, status: body.status,
+      id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, status: body.status,
       image: imageNames.has(old?.image) ? old.image : '', updated: now(), updatedBy: user,
       revision: (old?.revision || 0) + 1,
     }, now());
@@ -327,7 +346,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     if (body.action === 'shop-admin') {
       if (!owner(user)) return failure('forbidden', 403);
-      return result({ products: productsList().map(p => ({ ...p, category: categoryFor(p) })), promotions: promos().slice(-50).reverse().map(p => ({
+      return result({ products: productsList().map(p => ({ ...p, ...platformLinks(p), category: categoryFor(p) })), promotions: promos().slice(-50).reverse().map(p => ({
         ...p, preview: promoText(p),
       })), channel: config.promotionsChat || '', stars: !!config.stars });
     }
