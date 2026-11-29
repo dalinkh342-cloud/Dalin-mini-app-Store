@@ -20,6 +20,11 @@ const dictionary = {
   updateRemaining: ['កំពុងរង់ចាំ', 'Pending'],
   updateComplete: ['បានដំណើរការរួច', 'Completed'],
   updateQueued: ['បានដាក់ក្នុងជួរផ្ញើ។', 'Added to the delivery queue.'],
+  updateSubscribeLink: ['បើក Bot ដើម្បីទទួលដំណឹង', 'Open bot to subscribe'],
+  updateCopyInvite: ['ចម្លងតំណអញ្ជើញ', 'Copy subscription link'],
+  updateInviteCopied: ['បានចម្លងតំណ។', 'Link copied.'],
+  updateCount: ['ពិនិត្យចំនួនអ្នកទទួលឡើងវិញ', 'Refresh recipient count'],
+  updateSubscribeHint: ['ក្នុង Bot ចុច Start រួចចុច «ទទួលដំណឹង»។ ត្រឡប់មកពិនិត្យចំនួនអ្នកទទួលឡើងវិញ។', 'In the bot, tap Start, then Subscribe. Return here and refresh the recipient count.'],
   updateNoAudience: ['មិនទាន់មានអ្នកជ្រើសទទួលដំណឹងសម្រាប់ផលិតផលនេះទេ។', 'This product has no subscribers yet.'],
   updateChanged: ['ចំនួនអ្នកទទួលបានផ្លាស់ប្តូរ។ សូមបើកប្រវត្តិដំណឹង រួចមើលសារម្តងទៀត។', 'The recipient count changed. Reopen the draft from Update history.'],
   allRecords: ['មើលទាំងអស់', 'View all'],
@@ -377,7 +382,8 @@ async function updateCenter(products) {
     const message = row.text.length > 130 ? row.text.slice(0, 130) + '…' : row.text;
     item.append(element('h3', row.name), element('p', message),
       element('small', dateFormat(row.created), 'shop-muted'));
-    if (row.state === 'draft') item.append(badge('draft'), button('preview', () => updatePreview(row, products)));
+    if (row.state === 'draft') item.append(badge('draft'), button('preview', async () =>
+      updatePreview(await api('shop-update-preview', { id: row.id }), products)));
     else {
       item.append(badge(row.state === 'done' ? 'updateComplete' : 'updateRemaining'),
         element('small', updateSummary(row), 'shop-muted'),
@@ -419,6 +425,37 @@ function updatePreview(row, products) {
   if (row.state !== 'draft') {
     panel.append(element('p', updateSummary(row), 'shop-muted'));
     return;
+  }
+  if (row.subscribeUrl) {
+    const tools = element('div', undefined, 'shop-actions');
+    const refresh = button('updateCount', async () => {
+      try {
+        updatePreview(await api('shop-update-preview', { id: row.id }), products);
+      } catch (error) {
+        feedback.textContent = msg(error.message);
+      }
+    });
+    const feedback = element('p', undefined, 'shop-muted');
+    feedback.setAttribute('role', 'status');
+    tools.append(button('updateSubscribeLink', () => {
+      if (typeof tg.openTelegramLink === 'function') tg.openTelegramLink(row.subscribeUrl);
+      else location.assign(row.subscribeUrl);
+    }), button('updateCopyInvite', async () => {
+      try {
+        await navigator.clipboard.writeText(row.subscribeUrl);
+        feedback.textContent = t('updateInviteCopied');
+      } catch {
+        clip.hidden = false;
+        clip.focus();
+        clip.select();
+      }
+    }), refresh);
+    const clip = element('input');
+    clip.value = row.subscribeUrl;
+    clip.readOnly = true;
+    clip.hidden = true;
+    clip.setAttribute('aria-label', t('updateCopyInvite'));
+    panel.append(element('p', t('updateSubscribeHint'), 'shop-muted'), tools, clip, feedback);
   }
   if (!row.audience) { panel.append(element('p', t('updateNoAudience'), 'shop-note')); return; }
   const form = element('form');

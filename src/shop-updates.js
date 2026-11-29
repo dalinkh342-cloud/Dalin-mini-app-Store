@@ -6,7 +6,12 @@ const subscription = (product, user) => product + ':' + user;
 
 export function createShopUpdates({ store, product, productsList, language, owner, deepLink, now }) {
   const audience = key => store.all('shop_update_subs').filter(row => row.product === key && row.enabled);
-  const view = row => ({ ...row, audience: row.state === 'draft' ? audience(row.product).length : row.total });
+  const url = key => deepLink('updates_' + key);
+  const view = row => ({
+    ...row,
+    audience: row.state === 'draft' ? audience(row.product).length : row.total,
+    subscribeUrl: product(row.product)?.status === 'live' ? url(row.product) : '',
+  });
 
   function saveDraft(body) {
     const selected = typeof body.product === 'string' && PRODUCT.test(body.product) && product(body.product);
@@ -86,7 +91,11 @@ export function createShopUpdates({ store, product, productsList, language, owne
 
   return {
     handle, saveDraft, queue,
-    url: key => deepLink('updates_' + key),
+    url,
+    preview(id) {
+      const row = typeof id === 'string' && ID.test(id) && store.get('shop_updates', id);
+      return row ? view(row) : null;
+    },
     history: user => owner(user) ? store.all('shop_updates')
       .sort((a, b) => b.created - a.created).slice(0, 20).map(view) : null,
     isSubscribed: (key, user) => store.get('shop_update_subs', subscription(key, user))?.enabled === true,
