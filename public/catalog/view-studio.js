@@ -1,4 +1,5 @@
 import { tg, t, msg, api, element, button, sheet, badge, field, formButton, dialog, dateFormat, confirmAction } from './ui-core.js';
+import {mediaPicker} from './view-media.js';
 async function updateCenter(products) {
   const rows = await api('shop-updates');
   const panel = sheet('botUpdates');
@@ -123,9 +124,11 @@ function updateForm(products) {
   const fileInput = upload.querySelector('input');
   const videoUrl = field('studioVideoURL', 'videoUrl', { type: 'url', maxLength: 700, placeholder: 'https://…/demo.mp4' });
   const urlInput = videoUrl.querySelector('input');
-  videoFields.append(upload, element('small', t('studioVideoNote'), 'shop-muted'), videoUrl);
+  urlInput.addEventListener('change',()=>{if(urlInput.value)fileInput.value='';});
+  videoFields.append(upload, element('small', t('studioVideoNote'), 'shop-muted'), videoUrl,mediaPicker(urlInput,'video'));
   const posterField = field('studioPosterUrl','posterUrl',{type:'url',maxLength:700,placeholder:'https://…/poster.jpg'});
   posterField.append(element('small',t('studioPosterHint'),'shop-muted'));
+  const posterPicker=mediaPicker(posterField.querySelector('input'),'image');
   const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
   const labelText = message.firstChild;
   const input = message.querySelector('textarea');
@@ -161,7 +164,7 @@ function updateForm(products) {
     groupTarget.hidden = destination !== 'group';
     groupTarget.querySelector('input').disabled = groupTarget.hidden;
     groupTarget.querySelector('input').required = !groupTarget.hidden;
-    posterField.hidden = media !== 'poster';
+    posterField.hidden = media !== 'poster';posterPicker.hidden=posterField.hidden;
     posterField.querySelector('input').disabled = posterField.hidden;
     posterField.querySelector('input').required = !posterField.hidden;
     cta.hidden = destination === 'channel' || destination === 'group';
@@ -177,7 +180,7 @@ function updateForm(products) {
     input.setCustomValidity(input.value.trim().length > input.maxLength ? t('studioMediaLimit') : '');
   }
 
-  content.append(formats, videoFields, posterField, message, hint, counter, choices, cta);
+  content.append(formats, videoFields, posterField, posterPicker, message, hint, counter, choices, cta);
   form.append(destinations, content);
   form.addEventListener('change', sync);
   input.addEventListener('input', sync);

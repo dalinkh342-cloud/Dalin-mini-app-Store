@@ -1,4 +1,5 @@
 import { marketCategories, state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction, pageHeading } from './ui-core.js';
+import {mediaPage,mediaPicker} from './view-media.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
 function ownerPage(body, data) {
@@ -17,7 +18,7 @@ function ownerPage(body, data) {
     const box=element('section',undefined,'premium-tool-card');box.append(element('h3',t(title)));
     const group=element('div',undefined,'shop-actions');group.append(...actions);box.append(group);tools.append(box);
   }
-  section('premiumCatalog',[button('add',()=>editProduct(),true)]);
+  section('premiumCatalog',[button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
   section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true)]);
   section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
   section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true))]);
@@ -93,6 +94,9 @@ function editProduct(p) {
   const media=p?.presentation||{},latest=media.releases?.[0];
   const featuredLabel=element('label'),featured=element('input');featured.type='checkbox';featured.checked=media.featured===true;featuredLabel.className='developer-agreement';featuredLabel.append(featured,element('span',t('presentationFeatured')));
   form.append(element('h3',t('presentationTitle')),field('presentationCover','coverUrl',{type:'url',maxLength:700,value:media.coverUrl}),field('presentationScreens','screenshots',{tag:'textarea',maxLength:3504,value:media.screenshots?.join('\n')}),field('presentationDemo','demoUrl',{type:'url',maxLength:700,value:media.demoUrl}),featuredLabel,field('presentationVersion','version',{maxLength:32,value:latest?.version}),field('presentationNotesKm','notesKm',{tag:'textarea',maxLength:500,value:latest?.km}),field('presentationNotesEn','notesEn',{tag:'textarea',maxLength:500,value:latest?.en}));
+  for(const [name,kind,multiple] of [['imageUrl','image',false],['coverUrl','image',false],['screenshots','image',true],['demoUrl','video',false]]){
+    const input=form.elements.namedItem(name);input.closest('label').after(mediaPicker(input,kind,multiple));
+  }
   const prices = element('div', undefined, 'shop-form-grid');
   prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars, disabled:Boolean(p?.developerId) }),
     field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', disabled:Boolean(p?.developerId), value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));
