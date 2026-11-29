@@ -3,6 +3,7 @@ import {mediaPage,mediaPicker} from './view-media.js';
 import {navIcon} from './premium-nav.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
+let ownerManageSelected=false;
 function ownerPage(body, data) {
   body.append(pageHeading('owner', 'ownerDescription'));
   const dashboard = element('section', undefined, 'owner-dashboard');
@@ -16,8 +17,8 @@ function ownerPage(body, data) {
   const overview=element('section',undefined,'compact-owner-overview'),management=element('section',undefined,'compact-owner-management');
   const switcher=element('div',undefined,'compact-owner-switch');
   const overviewBtn=button('compactOverview',()=>choose(false)),manageBtn=button('compactManage',()=>choose(true));
-  function choose(manage){overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
-  switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(false);
+  function choose(manage){ownerManageSelected=manage;overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
+  switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(ownerManageSelected);
   const tools=element('div',undefined,'store-management-grid');
   const tile=(label,icon,action)=>{const item=button(label,action);item.className='store-management-tile';item.replaceChildren(navIcon(icon),element('span',t(label)));tools.append(item);};
   tile('compactProducts','myApps',()=>productList(data));
@@ -33,13 +34,23 @@ function ownerPage(body, data) {
   management.append(tools);
 }
 function productList(data){
-  const body=sheet('compactProducts');body.append(button('add',()=>editProduct(),true));
+  const body=sheet('setupTitle');body.append(element('p',t('setupCheckNotice'),'shop-note'),button('add',()=>editProduct(),true));
   for (const p of data.products) {
     const card = element('article', undefined, 'shop-row shop-record compact-owner-product');
     const heading = element('div', undefined, 'shop-row-heading');
     const logo=element('span',p.name[0],'shop-logo');const img=element('img',undefined,'compact-product-icon');img.alt='';img.src=p.imageUrl||p.image||'';img.onerror=()=>img.replaceWith(logo);
     heading.append(p.imageUrl||p.image?img:logo,element('h3', p.name), badge(p.status));
     card.append(heading, element('p', (marketCategories.find(c => c[0] === p.category) || marketCategories.at(-1))[state.lang === 'en' ? 2 : 1], 'shop-muted'));
+    const media=p.presentation||{};
+    const checks=[['setupLogo',p.imageUrl||p.image],['setupDescription',p.km&&p.en],['setupCover',media.coverUrl],['setupScreens',media.screenshots?.length||p.screenshots?.length],['setupDemo',media.demoUrl||p.demoUrl],['setupLinks',p.telegramUrl||p.androidUrl||p.webUrl]];
+    if(!p.developerId)checks.push(['setupPrice',p.stars||p.cents],['setupTrialLink',p.trialUrl]);
+    const count=checks.filter(([,value])=>Boolean(value)).length;
+    const progress=element('progress');progress.max=checks.length;progress.value=count;progress.setAttribute('aria-label',t('setupReadiness'));
+    card.append(element('small',t('setupReadiness')+' '+count+'/'+checks.length,'shop-muted'),progress);
+    const missing=checks.filter(([,value])=>!value).map(([key])=>t(key));
+    if(missing.length)card.append(element('p',t('setupMissing')+': '+missing.join(' · '),'shop-muted'));
+    const price=[p.stars?p.stars+' '+t('stars'):'',p.cents?'USD '+(p.cents/100).toFixed(2)+' · Web':''].filter(Boolean).join(' | ');
+    card.append(element('strong',p.developerId?t('setupExternal'):price||t('setupPriceUnset'),'shop-money'));
     const row = element('div', undefined, 'shop-actions');
     row.append(button('edit', () => editProduct(p)));
     row.append(button(p.status === 'live' ? 'hide' : 'restore', async () => {
@@ -85,15 +96,17 @@ async function reviewManagement() {
   panel.append(button('refresh',reviewManagement));
 }
 function editProduct(p) {
-  const panel = sheet(p ? 'edit' : 'add'), form = element('form');
+  const panel = sheet(p ? 'edit' : 'add'), form = element('form');form.classList.add('setup-form');
+  form.append(element('h3',t('setupBasic')));
   form.append(
     field('key', 'id', { value: p?.id, readOnly: Boolean(p), required: true, pattern: '[a-z][a-z0-9\\-]{1,23}', maxLength: 24 }),
     field('name', 'name', { value: p?.name, required: true, maxLength: 65 }),
     field('km', 'km', { tag: 'textarea', value: p?.km, required: true, maxLength: 240 }),
     field('en', 'en', { tag: 'textarea', value: p?.en, required: true, maxLength: 240 }),
     field('image', 'imageUrl', { type: 'url', value: p?.imageUrl, maxLength: 700 }),
-    field('trial', 'trialUrl', { type: 'url', value: p?.trialUrl, maxLength: 700 })
+    field('setupTrialLink', 'trialUrl', { type: 'url', value: p?.trialUrl, maxLength: 700 })
   );
+  form.append(element('p',t('setupTrialNotice'),'shop-muted'));
   const categoryLabel = element('label', t('marketCategory')), category = element('select');
   category.name = 'category';
   for (const [key, km, en] of marketCategories) {
@@ -102,20 +115,20 @@ function editProduct(p) {
   }
   category.value = p?.category || 'other';
   categoryLabel.append(category); form.append(categoryLabel);
-  form.append(element('h3', t('platformTitle')), element('p', t('platformHelp'), 'shop-muted'),
+  form.append(element('h3', t('setupLinks')), element('p', t('platformHelp'), 'shop-muted'),
     field('platformTelegramUrl', 'telegramUrl', { type:'url', maxLength:700, value:p?.telegramUrl }),
     field('platformAndroidUrl', 'androidUrl', { type:'url', maxLength:700, value:p?.androidUrl }),
     field('platformWebUrl', 'webUrl', { type:'url', maxLength:700, value:p?.webUrl }));
   const media=p?.presentation||{},latest=media.releases?.[0];
   const featuredLabel=element('label'),featured=element('input');featured.type='checkbox';featured.checked=media.featured===true;featuredLabel.className='developer-agreement';featuredLabel.append(featured,element('span',t('presentationFeatured')));
-  form.append(element('h3',t('presentationTitle')),field('presentationCover','coverUrl',{type:'url',maxLength:700,value:media.coverUrl}),field('presentationScreens','screenshots',{tag:'textarea',maxLength:3504,value:media.screenshots?.join('\n')}),field('presentationDemo','demoUrl',{type:'url',maxLength:700,value:media.demoUrl}),featuredLabel,field('presentationVersion','version',{maxLength:32,value:latest?.version}),field('presentationNotesKm','notesKm',{tag:'textarea',maxLength:500,value:latest?.km}),field('presentationNotesEn','notesEn',{tag:'textarea',maxLength:500,value:latest?.en}));
+  form.append(element('h3',t('setupMedia')),field('presentationCover','coverUrl',{type:'url',maxLength:700,value:media.coverUrl}),field('presentationScreens','screenshots',{tag:'textarea',maxLength:3504,value:media.screenshots?.join('\n')}),field('presentationDemo','demoUrl',{type:'url',maxLength:700,value:media.demoUrl}),featuredLabel,element('h3',t('setupVersion')),field('presentationVersion','version',{maxLength:32,value:latest?.version}),field('presentationNotesKm','notesKm',{tag:'textarea',maxLength:500,value:latest?.km}),field('presentationNotesEn','notesEn',{tag:'textarea',maxLength:500,value:latest?.en}));
   for(const [name,kind,multiple] of [['imageUrl','image',false],['coverUrl','image',false],['screenshots','image',true],['demoUrl','video',false]]){
     const input=form.elements.namedItem(name);input.closest('label').after(mediaPicker(input,kind,multiple));
   }
   const prices = element('div', undefined, 'shop-form-grid');
   prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars, disabled:Boolean(p?.developerId) }),
     field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', disabled:Boolean(p?.developerId), value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));
-  form.append(prices);
+  form.append(element('h3',t('setupPricing')),element('p',t(p?.developerId?'setupExternal':'setupPriceNotice'),'shop-note'),prices);
   const label = element('label', t('state')), select = element('select');
   select.name = 'status';
   for (const key of ['draft', 'live', 'hidden']) {
@@ -131,7 +144,7 @@ function editProduct(p) {
       stars: data.stars ? Number(data.stars) : null, cents: data.usd ? Math.round(Number(data.usd) * 100) : null }, true);
     dialog.close();
     await navigate('owner');
-    show('saved');
+    productList(await api('shop-admin'));show('saved');
   });
   panel.append(form);
 }
