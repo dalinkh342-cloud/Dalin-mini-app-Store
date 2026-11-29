@@ -1,0 +1,13 @@
+Case,Role,Scenario,Device,Expected,Actual,Status,Evidence reference,Severity,Tester alias
+B01,Customer,Launch and language switch,iOS,Both languages render,,Not run,,,
+B02,Customer,Launch and search,Android,Matching results,,Not run,,,
+B03,Customer,Desktop navigation,Desktop,No overflow,,Not run,,,
+B04,Customer,Open app and demo,All,Correct public link and video,,Not run,,,
+B05,Customer,Trial and support,All,Request recorded,,Not run,,,
+B06,Customer,Sandbox payment and refund,Test environment,Correct amounts and reconciliation,,Not run,,,
+B07,Owner,Activation and revocation,Test environment,External access verified,,Not run,,,
+B08,Owner,Backup and isolated restore,Test environment,Integrity and record checks,,Not run,,,
+B09,Developer,Register and submit,All,Owner approval required,,Not run,,,
+B10,Sales,Reply and close,All,Privacy preserved,,Not run,,,
+B11,Owner,Review reports,All,Totals reconcile,,Not run,,,
+B12,Owner,Security and policy approval,Review,Documented sign-off,,Not run,,,
