@@ -77,9 +77,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, salesChat: config.salesChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
+    ...(row.developerId ? { developerName:row.developerName, screenshots:row.screenshots||[], demoUrl:row.demoUrl||'', externalListing:true } : {}),
     ...platformLinks(row),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl, category: categoryFor(row),
-    stars: config.stars ? starsQuote(row.id).amount : null,
+    stars: config.stars && !row.developerId ? starsQuote(row.id).amount : null,
     regularStars: config.stars ? row.stars : null,
     promotionEnds: config.stars ? starsQuote(row.id).expires : null,
   });
@@ -100,6 +101,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         trialUrl === null || imageUrl === null || (body.stars !== null && !stars) || (body.cents !== null && !cents)) {
       return failure('product_invalid');
     }
+    if (old?.developerId && (stars !== null || cents !== null)) return failure('developer_checkout_disabled',409);
     if (Boolean(old) !== Boolean(body.editing)) return failure('product_conflict', 409);
     if (old && old.revision !== body.revision) return failure('product_conflict', 409);
     const pendingPromo = promos().some(p => p.product === id && p.expires > now() &&
@@ -114,6 +116,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     const row = store.save('shop_products', {
       id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, status: body.status,
+      ...(old?.developerId ? {developerId:old.developerId,developerName:old.developerName,screenshots:old.screenshots,demoUrl:old.demoUrl,submissionId:old.submissionId} : {}),
       image: imageNames.has(old?.image) ? old.image : '', updated: now(), updatedBy: user,
       revision: (old?.revision || 0) + 1,
     }, now());
@@ -210,7 +213,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
 
   function invoice(user, id, company) {
     const row = product(id), quote = starsQuote(id);
-    if (!config.stars || row?.status !== 'live' || !quote.amount) return failure('checkout_disabled', 409);
+    if (!config.stars || row?.status !== 'live' || row.developerId || !quote.amount) return failure('checkout_disabled', 409);
     if (!company) return failure('company_required');
     // Existing paid orders for the same company must be fulfilled before a renewal.
     const candidates = store.all('shop_orders').filter(o => o.method === 'stars' && o.buyer === user &&
@@ -351,7 +354,54 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const saved = store.save('shop_reviews',{...row,state:body.state,moderatedBy:user,moderatedAt:now(),revision:row.revision+1},now());
     return result({state:saved.state,revision:saved.revision});
   }
+  const developer = user => store.get('shop_developers',user);
+  const submissionView = r => ({...r, listingStatus:r.state==='approved' ? product(r.id)?.status || 'hidden' : null});
+  function registerDeveloper(user,body) {
+    const old=developer(user);
+    if(old && old.state!=='rejected')return failure('developer_conflict',409);
+    const name=compact(body.name,65);
+    if(!name || typeof body.name!=='string' || body.name.trim().length>65 || body.accepted!==true)return failure('developer_invalid');
+    return result(store.save('shop_developers',{id:user,name,state:'pending',created:old?.created||now(),updated:now(),revision:(old?.revision||0)+1},now()));
+  }
+  function moderateDeveloper(user,body) {
+    const row=typeof body.id==='string' && developer(body.id);
+    if(!row || row.state!=='pending' || row.revision!==body.revision || !['approved','rejected'].includes(body.state))return failure('developer_conflict',409);
+    return result(store.save('shop_developers',{...row,state:body.state,updated:now(),moderatedBy:user,revision:row.revision+1},now()));
+  }
+  function submitApp(user,body) {
+    const dev=developer(user);
+    if(dev?.state!=='approved')return failure('developer_not_approved',403);
+    const old=body.id ? store.get('shop_submissions',body.id) : null;
+    if(body.id && (!old || old.developerId!==user || !['draft','rejected'].includes(old.state) || old.revision!==body.revision))return failure('developer_conflict',409);
+    const name=compact(body.name,65),km=compact(body.km,240),en=compact(body.en,240);
+    const links=Object.fromEntries(platformKeys.map(key=>[key,platformUrl(key,body[key]??'')]));
+    const imageUrl=typeof body.imageUrl==='string' ? https(body.imageUrl.trim()) : null;
+    const demoUrl=typeof body.demoUrl==='string' ? https(body.demoUrl.trim()) : null;
+    const screenshots=Array.isArray(body.screenshots)&&body.screenshots.length<=3 ? body.screenshots.map(x=>typeof x==='string'?https(x.trim()):null):[null];
+    if(!name||!km||!en||!categoryIds.has(body.category)||Object.values(links).includes(null)||!Object.values(links).some(Boolean)||imageUrl===null||demoUrl===null||screenshots.some(x=>!x)||!['draft','pending'].includes(body.state))return failure('developer_invalid');
+    const proposedStars=body.proposedStars==null ? null : number(body.proposedStars,10000);
+    if(body.proposedStars!=null && !proposedStars)return failure('developer_invalid');
+    if(!old && store.all('shop_submissions').filter(r=>r.developerId===user).length>=50)return failure('developer_invalid');
+    const id=old?.id||'ext-'+randomBytes(8).toString('hex');
+    const row=store.save('shop_submissions',{id,developerId:user,developerName:dev.name,name,km,en,category:body.category,...links,imageUrl,demoUrl,screenshots,proposedStars,state:body.state,created:old?.created||now(),updated:now(),revision:(old?.revision||0)+1},now());
+    return result(submissionView(row));
+  }
+  function moderateSubmission(user,body) {
+    const row=typeof body.id==='string'&&store.get('shop_submissions',body.id);
+    if(!row || row.state!=='pending'||row.revision!==body.revision||!['approved','rejected'].includes(body.state))return failure('developer_conflict',409);
+    if(body.state==='approved'){
+      if(developer(row.developerId)?.state!=='approved'||product(row.id))return failure('developer_conflict',409);
+      const {id,name,km,en,category,telegramUrl,androidUrl,webUrl,imageUrl,demoUrl,screenshots,developerId,developerName}=row;
+      store.save('shop_products',{id,name,km,en,category,telegramUrl,androidUrl,webUrl,imageUrl,demoUrl,screenshots,developerId,developerName,submissionId:id,trialUrl:'',image:'',stars:null,cents:null,status:'live',updated:now(),updatedBy:user,revision:1},now());
+    }
+    return result(submissionView(store.save('shop_submissions',{...row,state:body.state,updated:now(),moderatedBy:user,revision:row.revision+1},now())));
+  }
   function api(user, body, profile = {}) {
+    if(body.action==='shop-developer')return result({profile:developer(user),submissions:store.all('shop_submissions').filter(r=>r.developerId===user).sort((a,b)=>b.updated-a.updated).map(submissionView)});
+    if(body.action==='shop-developer-admin'){
+      if(!owner(user))return failure('forbidden',403);
+      return result({developers:store.all('shop_developers').sort((a,b)=>b.updated-a.updated).slice(0,100),submissions:store.all('shop_submissions').filter(r=>r.state!=='draft').sort((a,b)=>b.updated-a.updated).slice(0,100).map(submissionView)});
+    }
     if (body.action === 'shop-profile') {
       const orders = store.all('shop_orders').filter(o=>o.buyer===user);
       const reviews = store.all('shop_reviews').filter(r=>r.user===user);
@@ -430,7 +480,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -440,6 +490,10 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
       let response;
       switch (body.action) {
+        case 'shop-developer-register': response=registerDeveloper(user,body);break;
+        case 'shop-developer-moderate': response=moderateDeveloper(user,body);break;
+        case 'shop-submission-save': response=submitApp(user,body);break;
+        case 'shop-submission-moderate': response=moderateSubmission(user,body);break;
         case 'shop-review-save': response = saveReview(user,body); break;
         case 'shop-review-moderate': response = moderateReview(user,body); break;
         case 'shop-product-save': response = saveProduct(body, user); break;

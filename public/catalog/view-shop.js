@@ -82,6 +82,7 @@ function shopPage(body) {
       details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted'));
       const tags = platformOptions.filter(([key]) => product[key]).map(([,label]) => t(label));
       if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
+      if(product.developerName)details.append(element('p',t('developerPublisher')+': '+product.developerName,'shop-muted'));
       if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
       const actions = element('div', undefined, 'market-card-actions');
       actions.append(button('details', () => productDetail(product)), button('marketOpen', () => platformOptions.some(([key]) => product[key]) ? productDetail(product) : gotoBot(product)(), true));
@@ -102,6 +103,11 @@ function productDetail(p) {
   description.append(element('h3', p.name), element('p', categoryName(p.category), 'market-category'), element('p', p[state.lang], 'shop-muted'));
   heading.append(productImage(p), description);
   panel.append(heading);
+  if(p.externalListing){
+    panel.append(element('p',t('developerPublisher')+': '+p.developerName,'shop-muted'),element('p',t('developerNoCheckout'),'shop-note'));
+    for(const src of p.screenshots||[]){const img=element('img',undefined,'developer-screenshot');img.src=src;img.alt=p.name;img.loading='lazy';img.referrerPolicy='no-referrer';panel.append(img);}
+    if(p.demoUrl)panel.append(button('developerDemo',()=>{if(tg?.openLink)tg.openLink(p.demoUrl);else location.assign(p.demoUrl);}));
+  }
   const links = platformActions(p);
   if (links.childElementCount) panel.append(element('h3', t('platformTitle'), 'shop-section-title'), links);
   if (p.stars && !p.promotionEnds) panel.append(element('p', p.stars + ' ' + t('stars'), 'shop-money'));

@@ -413,3 +413,5 @@ body,.app-bar{background:var(--shop-bg);color:var(--shop-text)}.app-bar{border-c
 .studio-route[data-destination="group"]{--route-color:#d18b34}.studio .studio-formats{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-home select{margin:8px 0 12px}.studio [hidden]{display:none!important}.studio-destination-review{overflow-wrap:anywhere}
 
 .review-card p{white-space:pre-wrap;overflow-wrap:anywhere}.review-stars{color:var(--shop-accent);font-weight:700}.profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.profile-stats .shop-note{margin:0;display:grid;gap:4px}.profile-stats strong{font-size:1.5rem}.profile-stats small{color:var(--shop-hint)}
+
+.developer-screenshot{display:block;max-width:100%;max-height:420px;object-fit:contain;margin:10px auto;border-radius:12px}.shop-surface .developer-agreement{display:flex;align-items:flex-start;gap:10px}.shop-surface .developer-agreement input{width:auto;flex:none;margin-top:5px}.shop-row a{overflow-wrap:anywhere;color:var(--shop-accent)}
