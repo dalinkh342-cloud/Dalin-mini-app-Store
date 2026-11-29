@@ -83,7 +83,7 @@ function shopPage(body) {
     const products = state.session.products.filter(p =>
       (selected === 'all' || (p.category || 'other') === selected) &&
       (platform === 'all' || Boolean(p[platform])) &&
-      [p.name, p.id, p.km, p.en, categoryName(p.category)].some(s => String(s || '').toLocaleLowerCase().includes(needle)));
+      [p.name, p.id, p.km, p.en, categoryName(p.category)].some(s => String(s || '').toLocaleLowerCase().includes(needle))).sort((a,b)=>Number(b.featured)-Number(a.featured));
     count.textContent = String(products.length);
     grid.replaceChildren();
     if (!products.length) grid.append(element('p', t('marketNoResults'), 'shop-note'));
@@ -91,6 +91,7 @@ function shopPage(body) {
       const card = element('article', undefined, 'shop-product');
       card.dataset.product = product.id;
       const details = element('div', undefined, 'shop-product-copy');
+      if(product.featured)details.append(element('small',t('presentationFeaturedLabel'),'presentation-featured'));
       details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted'));
       const tags = platformOptions.filter(([key]) => product[key]).map(([,label]) => t(label));
       if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
@@ -108,32 +109,52 @@ function shopPage(body) {
   buttons.append(button('requests', gotoBot()));
   body.append(controls, title, grid, element('p', t('marketOpenHintV3'), 'shop-muted'), buttons); draw();
 }
+function mediaImage(src,cls,alt=''){
+  const img=element('img',undefined,cls);img.src=src;img.alt=alt;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.hidden=true;return img;
+}
+function shareProduct(p){
+  const panel=sheet('presentationShare'),link=element('input');link.readOnly=true;link.value=p.shareUrl;link.setAttribute('aria-label',t('presentationShareLink'));
+  panel.append(element('h3',p.name),link,button('presentationCopy',async()=>{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link.value);show('presentationCopied');}else{link.select();}}),button('details',()=>productDetail(p)));
+  if(tg?.openTelegramLink)panel.append(button('presentationShare',()=>tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(p.shareUrl)+'&text='+encodeURIComponent(p.name)),true));
+}
 function productDetail(p) {
   const panel = sheet('details');
   const heading = element('div', undefined, 'shop-detail');
   const description = element('div');
   description.append(element('h3', p.name), element('p', categoryName(p.category), 'market-category'), element('p', p[state.lang], 'shop-muted'));
   heading.append(productImage(p), description);
+  panel.classList.add('presentation-page');
+  if(p.coverUrl)panel.append(mediaImage(p.coverUrl,'presentation-cover',p.name));
   panel.append(heading);
+  if(p.featured)panel.append(element('small',t('presentationFeaturedLabel'),'presentation-featured'));
   if(p.externalListing){
     panel.append(element('p',t('developerPublisher')+': '+p.developerName,'shop-muted'),element('p',t('developerNoCheckout'),'shop-note'));
-    for(const src of p.screenshots||[]){const img=element('img',undefined,'developer-screenshot');img.src=src;img.alt=p.name;img.loading='lazy';img.referrerPolicy='no-referrer';panel.append(img);}
-    if(p.demoUrl)panel.append(button('developerDemo',()=>{if(tg?.openLink)tg.openLink(p.demoUrl);else location.assign(p.demoUrl);}));
+  }
+  const gallery=element('div',undefined,'presentation-gallery');
+  for(const [i,src] of (p.screenshots||[]).entries())gallery.append(mediaImage(src,'presentation-shot',p.name+' · '+(i+1)));
+  if(gallery.childElementCount)panel.append(element('h3',t('presentationScreensTitle'),'shop-section-title'),gallery);
+  if(p.demoUrl){
+    panel.append(element('h3',t('presentationDemoTitle'),'shop-section-title'));
+    if(/\\.mp4$/i.test(new URL(p.demoUrl).pathname)){const video=element('video',undefined,'presentation-video');video.src=p.demoUrl;video.controls=true;video.playsInline=true;video.preload='none';panel.append(video);}
+    panel.append(button('presentationWatch',()=>{if(tg?.openLink)tg.openLink(p.demoUrl);else location.assign(p.demoUrl);}));
   }
   const links = platformActions(p);
   if (links.childElementCount) panel.append(element('h3', t('platformTitle'), 'shop-section-title'), links);
-  if (p.stars && !p.promotionEnds) panel.append(element('p', p.stars + ' ' + t('stars'), 'shop-money'));
+  if (p.stars && !p.promotionEnds) panel.append(element('h3',t('presentationPrice'),'shop-section-title'),element('p', p.stars + ' ' + t('stars')+' / '+t('presentationMonthly'), 'shop-money'));
   if (p.promotionEnds) panel.append(element('div',
     t('sale') + ' · ' + p.regularStars + ' → ' + p.stars + ' Stars\n' + dateFormat(p.promotionEnds), 'shop-promo'));
   const controls = element('div', undefined, 'shop-actions shop-detail-actions');
   if (p.stars) controls.append(button('buy', () => invoiceForm(p), true));
-  controls.append(button('marketOpenBot', gotoBot(p)), button('contact', () => openSales(p)));
+  if(!p.externalListing)controls.append(button('presentationTrial',gotoBot(p)));
+  controls.append(button('contact', () => openSales(p)));
+  if(p.shareUrl)controls.append(button('presentationShare',()=>shareProduct(p)));
   if (p.updatesUrl) controls.append(button('manageUpdates', () => {
     if (typeof tg.openTelegramLink === 'function') tg.openTelegramLink(p.updatesUrl);
     else location.assign(p.updatesUrl);
   }));
   controls.append(button('reviewsTitle', () => reviewsPage(p)));
   panel.append(controls);
+  if(p.releases?.length){panel.append(element('h3',t('presentationHistory'),'shop-section-title'));for(const r of p.releases){const card=element('article',undefined,'shop-row');card.append(element('strong',r.version),element('small',dateFormat(r.date),'shop-muted'));if(r[state.lang])card.append(element('p',r[state.lang]));panel.append(card);}}
 }
 async function reviewsPage(p) {
   const data=await api('shop-reviews',{product:p.id});

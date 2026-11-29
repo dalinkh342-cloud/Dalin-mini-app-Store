@@ -259,3 +259,25 @@ test('owner customer scope does not mix customer orders or threads with staff re
  assert.equal(call('4','shop-thread',{id:thread.id,scope:'staff'}).status,404);
  assert.equal(call('1','shop-close-thread',{id:thread.id,scope:'own'}).status,403);
 });
+
+test('owner presentation metadata stays separate from private trial links and preserves release history',t=>{
+ const {call,shop,move}=setup(t);
+ const app={id:'brandapp',name:'Brand App',km:'កម្មវិធី',en:'App',trialUrl:'https://example.com/private',imageUrl:'',stars:500,cents:null,status:'live'};
+ const presentation={coverUrl:'https://example.com/cover.jpg',screenshots:['https://example.com/screen.png'],demoUrl:'https://example.com/demo.mp4',featured:true,version:'1.0',notesKm:'ថ្មី',notesEn:'First release'};
+ assert.equal(call('3','shop-product-save',{...app,presentation}).status,403);
+ assert.equal(call('1','shop-product-save',{...app,presentation:{...presentation,coverUrl:'javascript:alert(1)'}}).status,400);
+ assert.equal(call('1','shop-product-save',{...app,presentation:{...presentation,screenshots:Array(6).fill('https://example.com/s.png')}}).status,400);
+ assert.equal(call('1','shop-product-save',{...app,presentation}).status,200);
+ const listing=()=>call('3','shop-session').body.products.find(p=>p.id===app.id);
+ assert.equal(listing().featured,true);assert.equal(listing().coverUrl,presentation.coverUrl);
+ assert.equal(listing().trialUrl,undefined);assert.equal(listing().shareUrl,'https://t.me/DalinStoreTestBot?start=brandapp_share');
+ assert.equal(listing().releases.length,1);
+ move(1000);
+ assert.equal(call('1','shop-product-save',{...shop.product(app.id),editing:true,presentation:{...presentation,version:'1.1',notesEn:'Update'}}).status,200);
+ assert.deepEqual(listing().releases.map(r=>r.version),['1.1','1.0']);
+ assert.equal(call('1','shop-product-save',{...shop.product(app.id),editing:true,presentation:{...presentation,version:'1.0'}}).status,400);
+ const {presentation:ignored,...old}=shop.product(app.id);
+ assert.equal(call('1','shop-product-save',{...old,editing:true,name:'Brand App New'}).status,200);
+ assert.equal(listing().releases.length,2);
+ assert.equal(listing().stars,500);
+});
