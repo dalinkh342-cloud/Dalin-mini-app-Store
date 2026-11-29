@@ -308,3 +308,24 @@ test('notification snapshots isolate workspaces, persist reads and derive subscr
  assert.equal(read('4','developer').body.items.length,0);
  assert.equal(read('3','developer').body.items[0].kind,'developer_pending');
 });
+
+test('monthly reports use Cambodia boundaries, separate currency and restrict developer scope',t=>{
+ const {store,call,now}=setup(t);
+ const save=(kind,row)=>store.save(kind,row,now());
+ const at=Date.parse('2026-03-31T17:00:00Z');
+ save('shop_orders',{id:'DS-9801',product:'fleetday',name:'FleetDay',buyer:'3',method:'stars',currency:'XTR',status:'delivered',paidAt:at,amount:500});
+ save('shop_orders',{id:'DS-9802',product:'fleetday',name:'FleetDay',method:'khqr',currency:'USD',status:'paid',paidAt:at,amount:1200});
+ save('shop_orders',{id:'DS-9803',product:'fleetday',name:'FleetDay',buyer:'4',method:'stars',currency:'XTR',status:'refunded',paidAt:at,amount:300});
+ save('shop_orders',{id:'DS-9804',product:'fleetday',name:'FleetDay',buyer:'3',method:'stars',currency:'XTR',status:'paid',paidAt:at-1,amount:100});
+ save('shop_developers',{id:'3',name:'A',state:'approved'});
+ save('shop_settlements',{id:'s1',developerId:'3',product:'fleetday',gross:1000,commission:150,earnings:850,state:'recorded',created:at});
+ save('shop_settlements',{id:'s2',developerId:'4',product:'fleetday',gross:2000,commission:300,earnings:1700,state:'recorded',created:at});
+ const owner=call('1','shop-report',{workspace:'owner',month:'2026-04'}).body;
+ assert.equal(owner.totals.orders,2);assert.equal(owner.totals.stars,500);assert.equal(owner.totals.khqrCents,1200);assert.equal(owner.totals.refundedStars,300);assert.equal(owner.totals.newBuyers,0);assert.equal(owner.daily[0].orders,2);
+ assert.equal(owner.totals.earnings,2550);
+ assert.equal(call('3','shop-report',{workspace:'owner',month:'2026-04'}).status,403);
+ const dev=call('3','shop-report',{workspace:'developer',month:'2026-04'}).body;
+ assert.equal(dev.totals.earnings,850);assert.equal(dev.totals.stars,0);assert.equal(dev.marketing,null);
+ assert.equal(call('4','shop-report',{workspace:'developer',month:'2026-04'}).status,403);
+ assert.equal(call('1','shop-report',{workspace:'owner',month:'2026-05'}).status,400);
+});

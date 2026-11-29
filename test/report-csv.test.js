@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {csvCell,csvText} from '../public/catalog/report-csv.js';
+test('CSV escapes delimiters and spreadsheet formula injection',()=>{assert.equal(csvCell('=1+1'),'"\'=1+1"');assert.equal(csvCell('a,b"c'),'"a,b""c"');assert.equal(csvCell(12), '12');assert.ok(csvText([['ខ្មែរ',1]]).startsWith('\uFEFF'));});
