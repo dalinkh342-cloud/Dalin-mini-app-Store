@@ -20,6 +20,8 @@ const files = {
   'view-owner.js': ['view-owner.js', 'text/javascript; charset=utf-8'],
   'view-studio.js': ['view-studio.js', 'text/javascript; charset=utf-8'],
   'workspace-nav.js': ['workspace-nav.js', 'text/javascript; charset=utf-8'],
+  'premium.css': ['premium.css', 'text/css; charset=utf-8'],
+  'premium-nav.js': ['premium-nav.js', 'text/javascript; charset=utf-8'],
   'shop-ui.js': ['shop-ui.js', 'text/javascript; charset=utf-8'],
   'shop-ui.css': ['shop-ui.css', 'text/css; charset=utf-8'],
   'staffday.webp': ['staffday.webp', 'image/webp'],

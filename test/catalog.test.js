@@ -36,6 +36,8 @@ test('catalog validates Telegram identity and routes all customer actions throug
     body: JSON.stringify({ action, initData: signedData(), ...extra }),
   });
   const page = await fetch(url);
+  const premium=await fetch(url+'premium.css');assert.equal(premium.status,200);assert.match(await premium.text(),/premium-bottom-nav/);
+  const nav=await fetch(url+'premium-nav.js');assert.equal(nav.status,200);assert.match(await nav.text(),/navLabel/);
   assert.match(page.headers.get('cache-control'), /no-cache/);
   assert.equal((await fetch(url+'workspace-nav.js')).status,200);
   assert.equal((await send('shop-profile',{initData:signedData().replace('600','601')})).status,401);
