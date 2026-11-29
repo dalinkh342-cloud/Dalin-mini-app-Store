@@ -3,7 +3,7 @@ function ordersPage(body, rows) {
   body.append(pageHeading(state.workspace==='owner'?'workspaceAllOrders':'workspacePersonalOrders', 'ordersDescription', button('refresh', () => navigate('orders', state.currentFilter))));
   if (state.currentFilter) body.append(button('allRecords', () => navigate('orders')));
   if (!rows.length) {
-    body.append(state.workspace==='owner'?emptyState('compactNoOrders','compactNoOrdersStaff',button('refresh',()=>navigate('orders',state.currentFilter))):emptyState('noOrdersTitle', 'noOrdersHelp', button('browseApps', () => navigate('shop'), true)));
+    body.append(state.workspace==='owner'?emptyState('compactNoOrders','compactNoOrdersStaff'):emptyState('noOrdersTitle', 'noOrdersHelp', button('browseApps', () => navigate('shop'), true)));
     return;
   }
   for (const row of rows) {

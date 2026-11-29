@@ -92,19 +92,14 @@ function shopPage(body) {
     for (const product of products) {
       const card = element('article', undefined, 'shop-product');
       card.dataset.product = product.id;
-      const details = element('div', undefined, 'shop-product-copy');
-      if(product.featured)details.append(element('small',t('presentationFeaturedLabel'),'presentation-featured'));
-      details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted compact-description'));
       const tags = platformOptions.filter(([key]) => product[key]).map(([,label]) => t(label));
-      if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
-      if(product.developerName)details.append(element('p',t('developerPublisher')+': '+product.developerName,'shop-muted'));
-      if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
       const info=button('details',()=>productDetail(product));info.className='store-app-info';info.setAttribute('aria-label',t('details')+' · '+product.name);
       // Keep the clickable app label and logo separate from the Open action.
       const copy=element('span',undefined,'store-app-copy');
       copy.append(element('strong',product.name),element('span',categoryName(product.category),'market-category'),element('span',product[state.lang],'store-app-description'));
       if(product.featured)copy.append(element('span',t('presentationFeaturedLabel'),'presentation-featured'));
       if(tags.length)copy.append(element('span',tags.join(' · '),'market-platform-label'));
+      if(product.developerName)copy.append(element('span',t('developerPublisher')+': '+product.developerName,'store-app-description'));
       if(product.stars)copy.append(element('span',product.stars+' '+t('stars'),'shop-money'));
       info.replaceChildren(productImage(product),copy);
       const open=button('marketOpen',()=>openProduct(product),true);open.classList.add('store-open');
