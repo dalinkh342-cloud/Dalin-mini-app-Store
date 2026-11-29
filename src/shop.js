@@ -306,6 +306,11 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (!['today', 'week'].includes(body.period)) return failure('period_invalid');
       return result(summarizeShop(store, { time: now(), period: body.period, productName: id => product(id)?.name }));
     }
+    if (body.action === 'shop-update-preview') {
+      if (!owner(user)) return failure('forbidden', 403);
+      const row = updates.preview(body.id);
+      return row ? result(row) : failure('not_found', 404);
+    }
     if (body.action === 'shop-updates') {
       return owner(user) ? result(updates.history(user)) : failure('forbidden', 403);
     }

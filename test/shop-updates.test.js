@@ -74,3 +74,17 @@ test('rate limiting pauses the queue and uncertain delivery is not repeated', as
   assert.equal(attempts, 2);
   assert.equal(e.call(1, 'shop-updates').body[0].uncertain, 1);
 });
+
+test('a zero-recipient draft provides its subscription link and refreshes after product opt-in', t => {
+  const e = setup(t);
+  const draft = e.call(1, 'shop-update-save', message).body;
+  assert.equal(draft.audience, 0);
+  assert.equal(draft.subscribeUrl, 'https://t.me/SampleBot?start=updates_fleetday');
+  assert.equal(e.call(2, 'shop-update-preview', { id: draft.id }).status, 403);
+  assert.equal(e.call(1, 'shop-update-send', { id: draft.id, expected: 0 }).status, 409);
+  e.chat(1, { text: '/start updates_fleetday' });
+  assert.equal(e.call(1, 'shop-update-preview', { id: draft.id }).body.audience, 0);
+  e.chat(1, { data: 'upd-on:fleetday' });
+  assert.equal(e.call(1, 'shop-update-preview', { id: draft.id }).body.audience, 1);
+  assert.equal(e.store.due('shop-update', e.now()), undefined);
+});
