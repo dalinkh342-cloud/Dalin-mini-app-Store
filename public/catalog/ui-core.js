@@ -5,6 +5,17 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ helpCenter:['មជ្ឈមណ្ឌលជំនួយ','Help Center'],
+ helpCustomer:['ការណែនាំអតិថិជន','Customer guide'],
+ helpDeveloper:['ការណែនាំអ្នកអភិវឌ្ឍ','Developer guide'],
+ helpPayment:['ការទូទាត់ និងការសងប្រាក់','Payment & refund help'],
+ helpPrivacy:['ព័ត៌មានឯកជនភាព','Privacy information'],
+ helpSupport:['ទាក់ទងក្រុមជំនួយ','Contact support'],
+ helpCustomerText:['ជ្រើសកម្មវិធីក្នុង Discover → Details → Buy ឬស្នើសាកល្បង។ ក្រោយការទូទាត់ Owner ត្រូវបើកសិទ្ធិ។ ពិនិត្យ Orders និង My Apps។','Choose an app in Discover → Details → Buy or request a trial. After payment, the owner must activate access. Check Orders and My Apps.'],
+ helpDeveloperText:['ប្តូរទៅ Developer Workspace ចុះឈ្មោះ និងរង់ចាំការអនុម័ត។ ដាក់ស្នើកម្មវិធីជាមួយតំណសាធារណៈ។ ការទូទាត់ក្នុង Marketplace សម្រាប់កម្មវិធីខាងក្រៅមិនទាន់បើកទេ។','Switch to Developer Workspace, register and await approval. Submit an app with public links. Marketplace checkout for third-party apps is not enabled.'],
+ helpPaymentText:['ពិនិត្យតម្លៃមុនទូទាត់។ ការបន្តសិទ្ធិមិនកាត់ប្រាក់ដោយស្វ័យប្រវត្តិទេ។ ប្រសិនបើមានបញ្ហា សូមផ្ញើលេខ Order ទៅក្រុមជំនួយ។ ការសងប្រាក់ត្រូវពិនិត្យដោយ Owner។','Check pricing before paying. Renewal is not automatically charged. For payment issues, send your order reference to support. Refund requests require owner review.'],
+ helpPrivacyText:['ប្រព័ន្ធប្រើអត្តសញ្ញាណ Telegram ព័ត៌មានបញ្ជាទិញ សារ និងកំណត់ត្រាទូទាត់ដើម្បីដំណើរការសេវា។ កុំផ្ញើលេខសម្ងាត់ ឬលេខកូដ OTP។ មេឌៀសាធារណៈ និងការវាយតម្លៃដែលបានអនុម័តអាចបង្ហាញដល់អ្នកដទៃ។ សម្រាប់សំណួរអំពីទិន្នន័យ សូមទាក់ទងក្រុមជំនួយ។','The service uses Telegram identity, order details, messages and payment records to operate. Never send passwords or OTPs. Public media and approved reviews may be visible to others. Contact support for data-related questions.'],
+
   monitorTitle:["ត្រួតពិនិត្យប្រព័ន្ធ","System monitoring"],
   monitorNotice:["ផ្ទាំងអានតែប៉ុណ្ណោះ។ មិនបង្ហាញ Token, ទិន្នន័យអតិថិជន ឬ Error Log ដើមទេ។","Read-only snapshot. No tokens, customer data or raw error logs."],
   monitorServer:["Server","Server"],
