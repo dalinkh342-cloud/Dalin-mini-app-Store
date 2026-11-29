@@ -36,7 +36,9 @@ try{
   assert.equal(await page.locator('.premium-bottom-nav button').count(),5);
   const search=page.locator('.market-search');await search.fill('FleetDay');
   assert.equal(await page.locator('.market-grid .shop-product').count(),1);
-  await page.locator('.market-grid [data-product="fleetday"]').getByRole('button',{name:'View details',exact:true}).click();
+  assert.equal(await page.locator('.store-app-info').count(),1);
+  assert.equal(await page.locator('.store-open').count(),1);
+  await page.locator('.market-grid [data-product="fleetday"]').getByRole('button',{name:'View details · FleetDay',exact:true}).click();
   await page.locator('#shop-dialog video.presentation-video').waitFor({state:'visible'});
   await page.getByRole('button',{name:'Close',exact:true}).click();
   const widthCheck=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2);
@@ -51,7 +53,10 @@ try{
   assert.ok(values.includes('owner')===(id===1));
   if(id===1){
    await work.selectOption('owner');
+   await page.locator('.compact-owner-switch button').nth(1).waitFor();
+   assert.equal(await page.getByRole('button',{name:'Manage',exact:true}).count(),1);
    await page.locator('.compact-owner-switch button').nth(1).click();
+   assert.equal(await page.locator('.store-management-tile').count(),10);
    await page.getByRole('button',{name:'System monitoring',exact:true}).click();
    await page.locator('#shop-dialog .monitor-card').first().waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();

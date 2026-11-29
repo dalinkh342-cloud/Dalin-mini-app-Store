@@ -48,12 +48,10 @@ const categoryName = key => {
   return category[state.lang === 'en' ? 2 : 1];
 };
 function shopPage(body) {
-  const hero = element('header', undefined, 'shop-hero');
-  const copy = element('div', undefined, 'shop-hero-copy');
-  copy.append(element('small','DALIN MARKETPLACE','premium-eyebrow'),element('h1', t('premiumDiscover')), element('p', t('premiumTagline')));
-  const art = element('img', undefined, 'shop-hero-art');
-  art.src = 'dalin-family.webp'; art.alt = ''; art.width = 420; art.height = 420;
-  hero.append(copy, art); body.append(hero);
+  body.classList.add('store-list-page');
+  const hero=element('header',undefined,'store-list-heading');
+  const copy=element('div');copy.append(element('h1',t('premiumDiscover')),element('p',t('premiumTagline')));
+  const art=element('img');art.src='dalin-family.webp';art.alt='';hero.append(copy,art);body.append(hero);
   const search = element('input', undefined, 'market-search');
   search.type = 'search'; search.placeholder = t('marketSearch'); search.setAttribute('aria-label', t('marketSearch')); search.value = query;
   const filter=element('div',undefined,'premium-category-filter');
@@ -73,6 +71,9 @@ function shopPage(body) {
   const controls = element('div', undefined, 'market-controls platform-controls premium-controls');
   const searchLine=element('div',undefined,'premium-search-line');searchLine.append(search,button('premiumReset',()=>{query='';selected=platform='all';search.value='';platforms.value='all';syncFilters();draw();}));
   const advanced=element('details',undefined,'compact-filter-details');advanced.append(element('summary',t('compactFilters')),platformFilter);advanced.open=platform!=='all';
+  const filterButton=button('compactFilters',()=>{advanced.open=!advanced.open;filterButton.setAttribute('aria-expanded',String(advanced.open));});filterButton.classList.add('store-filter-button');filterButton.setAttribute('aria-expanded',String(advanced.open));
+  const reset=searchLine.lastElementChild;advanced.append(reset);searchLine.append(filterButton);
+  advanced.querySelector('summary').hidden=true;
   controls.append(searchLine,filter,advanced);
   function syncFilters(){for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.dataset.category===selected));}
   const heading = element('h2', t('premiumAllApps'), 'shop-section-title');
@@ -98,9 +99,16 @@ function shopPage(body) {
       if (tags.length) details.append(element('p', tags.join(' · '), 'market-platform-label'));
       if(product.developerName)details.append(element('p',t('developerPublisher')+': '+product.developerName,'shop-muted'));
       if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
-      const actions = element('div', undefined, 'market-card-actions');
-      actions.append(button('details', () => productDetail(product)), button('marketOpen', () => openProduct(product), true));
-      card.append(productImage(product), details, actions); grid.append(card);
+      const info=button('details',()=>productDetail(product));info.className='store-app-info';info.setAttribute('aria-label',t('details')+' · '+product.name);
+      // Keep the clickable app label and logo separate from the Open action.
+      const copy=element('span',undefined,'store-app-copy');
+      copy.append(element('strong',product.name),element('span',categoryName(product.category),'market-category'),element('span',product[state.lang],'store-app-description'));
+      if(product.featured)copy.append(element('span',t('presentationFeaturedLabel'),'presentation-featured'));
+      if(tags.length)copy.append(element('span',tags.join(' · '),'market-platform-label'));
+      if(product.stars)copy.append(element('span',product.stars+' '+t('stars'),'shop-money'));
+      info.replaceChildren(productImage(product),copy);
+      const open=button('marketOpen',()=>openProduct(product),true);open.classList.add('store-open');
+      card.append(info,open);grid.append(card);
     }
   }
   search.addEventListener('input', () => { query = search.value; draw(); });

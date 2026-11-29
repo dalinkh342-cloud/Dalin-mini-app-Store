@@ -1,5 +1,6 @@
 import { marketCategories, state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction, pageHeading } from './ui-core.js';
 import {mediaPage,mediaPicker} from './view-media.js';
+import {navIcon} from './premium-nav.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
 function ownerPage(body, data) {
@@ -17,17 +18,18 @@ function ownerPage(body, data) {
   const overviewBtn=button('compactOverview',()=>choose(false)),manageBtn=button('compactManage',()=>choose(true));
   function choose(manage){overview.hidden=manage;management.hidden=!manage;overviewBtn.setAttribute('aria-pressed',String(!manage));manageBtn.setAttribute('aria-pressed',String(manage));}
   switcher.append(overviewBtn,manageBtn);body.append(switcher,overview,management);overview.append(dashboard);choose(false);
-  const shortcut=button('compactManage',()=>choose(true),true);overview.prepend(shortcut);
-  const tools=element('div',undefined,'premium-owner-tools');
-  function section(title,actions){
-    const box=element('section',undefined,'premium-tool-card');box.append(element('h3',t(title)));
-    const group=element('div',undefined,'shop-actions');group.append(...actions);box.append(group);tools.append(box);
-  }
-  section('premiumCatalog',[button('compactProducts',()=>productList(data)),button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
-  section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true),button('promos',()=>promotionsPage(data))]);
-  section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
-  section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)),button('reportTitle',async()=> (await import('./view-reports.js')).reportPage(true))]);
-  section('monitorTitle',[button('monitorTitle',async()=> (await import('./view-monitor.js')).monitorPage())]);
+  const tools=element('div',undefined,'store-management-grid');
+  const tile=(label,icon,action)=>{const item=button(label,action);item.className='store-management-tile';item.replaceChildren(navIcon(icon),element('span',t(label)));tools.append(item);};
+  tile('compactProducts','myApps',()=>productList(data));
+  tile('add','plus',()=>editProduct());
+  tile('mediaLibrary','media',mediaPage);
+  tile('botUpdates','marketing',()=>updateCenter(data.products));
+  tile('promos','tag',()=>promotionsPage(data));
+  tile('developerManage','developer',async()=> (await import('./view-developer.js')).developerAdmin());
+  tile('reviewManage','star',()=>reviewManagement());
+  tile('financeTitle','wallet',async()=> (await import('./view-finance.js')).financePage(true));
+  tile('reportTitle','chart',async()=> (await import('./view-reports.js')).reportPage(true));
+  tile('monitorTitle','activity',async()=> (await import('./view-monitor.js')).monitorPage());
   management.append(tools);
 }
 function productList(data){
