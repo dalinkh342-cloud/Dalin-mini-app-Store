@@ -107,3 +107,27 @@
 .premium-shell .owner-hero{background:var(--shop-card);color:var(--shop-text);border:1px solid var(--shop-line);border-radius:14px}
 .premium-shell .owner-metric{box-shadow:none}.premium-shell .owner-metric small{font-size:10px;line-height:1.3}
 @media(min-width:800px){.store-management-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* V4.3.8 Create post: single compact composer, destination tiles and media picker. */
+#shop-dialog .studio-compose-new{background:var(--shop-card);padding:12px;gap:8px}
+#shop-dialog .studio-compose-new .studio-flow{display:grid;gap:10px}
+#shop-dialog .studio-compose-new .studio-card{padding:0;border:0;box-shadow:none;background:transparent;margin:0}
+#shop-dialog .studio-compose-new .studio-card h3{font-size:14px;color:var(--shop-text);margin:8px 0}
+#shop-dialog .studio-compose-new .studio-routes,#shop-dialog .studio-compose-new .studio-formats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0;border:0;margin:0;min-width:0}
+#shop-dialog .studio-compose-new .studio-route{position:relative;display:grid;place-items:center;min-width:0;min-height:66px;border:0;background:var(--shop-soft);border-radius:12px;padding:7px 2px;cursor:pointer}
+#shop-dialog .studio-compose-new .studio-route>span{display:grid;justify-items:center;gap:5px;color:var(--shop-accent);min-width:0}
+#shop-dialog .studio-compose-new .studio-route strong{font-size:11px;overflow-wrap:anywhere;text-align:center;font-weight:600}
+#shop-dialog .studio-compose-new .studio-route input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+#shop-dialog .studio-compose-new .studio-route:has(:checked){background:#5938AF}
+#shop-dialog .studio-compose-new .studio-route:has(:checked)>span{color:white}
+#shop-dialog .studio-compose-new .studio-route:focus-within{outline:2px solid var(--shop-accent);outline-offset:2px}
+#shop-dialog .studio-compose-new .studio-formats label{min-width:0;margin:0}
+#shop-dialog .studio-compose-new .studio-formats span{font-size:12px;padding:6px 2px;min-height:44px;text-align:center}
+#shop-dialog .studio-compose-new .studio-upload-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:94px;background:var(--shop-soft);color:var(--shop-accent);border-radius:14px;box-shadow:none;padding:12px}
+#shop-dialog .studio-compose-new .studio-upload-tile svg{width:26px;height:26px}
+#shop-dialog .studio-compose-new .studio-upload-tile small{font-size:11px;font-weight:400;white-space:normal}
+#shop-dialog .studio-compose-new .studio-file-control{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#shop-dialog .studio-compose-new .studio-extra summary{font-size:12px;color:var(--shop-accent);min-height:44px;display:flex;align-items:center;cursor:pointer}
+#shop-dialog .studio-compose-new textarea{min-height:94px;resize:vertical}
+#shop-dialog .studio-compose-new .studio-flow>button{width:100%;min-height:48px}
+#shop-dialog .studio-compose-new [hidden]{display:none!important}
