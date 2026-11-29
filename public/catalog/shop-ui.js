@@ -49,7 +49,7 @@ async function render(next = current, filter, refreshShop = true) {
   workspaceBar.append(switcher,bell);
   root.dataset.workspace=state.workspace;
   root.replaceChildren(workspaceBar,body,...(workspaceRoutes[state.workspace].length>1?[tabs]:[]));
-  root.scrollIntoView({block:'start',behavior:'auto'});
+  window.scrollTo({top:0,behavior:'auto'});
   show('');
   if (next === 'shop' && Array.isArray(state.session.products) && !refreshShop) {
     shopPage(body);
