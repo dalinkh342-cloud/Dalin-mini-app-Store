@@ -145,7 +145,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       return failure('product_invalid');
     }
     if (old?.developerId && (stars !== null || cents !== null)) return failure('developer_checkout_disabled',409);
-    if (Boolean(old) !== Boolean(body.editing)) return failure('product_conflict', 409);
+    if (old && !body.editing) return failure('product_key_exists', 409);
+    if (!old && body.editing) return failure('product_conflict', 409);
     if (old && old.revision !== body.revision) return failure('product_conflict', 409);
     const pendingPromo = promos().some(p => p.product === id && p.expires > now() &&
       ['queued', 'sending', 'published'].includes(p.state));
@@ -444,7 +445,14 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   }
   const finance = createFinance({store, product, productsList, developer, owner, now});
   const notifications=createNotifications({store,owner,seller,product,now,unanswered:unansweredThreadIds});
+  const launchKeys=['ios','android','desktop','provider','backup','entitlement','legal','signoff'];
+  function launchStatus(){
+    const row=store.get('shop_launch_checks','v4.5.0')||{revision:0,checks:{}};
+    const checks=launchKeys.map(key=>({key,done:row.checks?.[key]?.done===true,note:row.checks?.[key]?.note||'',updated:row.checks?.[key]?.updated||null}));
+    return {revision:row.revision,checks,completed:checks.filter(r=>r.done).length,total:checks.length};
+  }
   function api(user, body, profile = {}) {
+    if(body.action==='shop-launch-status')return owner(user)?result(launchStatus()):failure('forbidden',403);
     if(body.action==='shop-system-health')return owner(user)?result(systemSnapshot({store,config,time:now()})):failure('forbidden',403);
     if(body.action==='shop-report'){
       const admin=body.workspace==='owner';
@@ -549,7 +557,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) && body.scope !== 'own' ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-trial-resolve','shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test', 'shop-destination-save', 'shop-destination-remove'];
+    const privileged = ['shop-launch-save','shop-trial-resolve','shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test', 'shop-destination-save', 'shop-destination-remove'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -559,6 +567,17 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (previous) return previous.action === body.action ? previous.response : failure('request_invalid', 409);
       let response;
       switch (body.action) {
+        case 'shop-launch-save': {
+          const current=store.get('shop_launch_checks','v4.5.0')||{id:'v4.5.0',revision:0,checks:{}};
+          const key=body.key,note=typeof body.note==='string'?body.note.trim():'';
+          if(!launchKeys.includes(key)||typeof body.done!=='boolean'||note.length>500||(body.done&&!note)){response=failure('launch_invalid');break;}
+          if(body.revision!==current.revision){response=failure('launch_conflict',409);break;}
+          const checks={...current.checks,[key]:{done:body.done,note,updated:now(),by:user}};
+          if(key!=='signoff'&&current.checks.signoff?.done)checks.signoff={done:false,note:'',updated:now(),by:user};
+          if(key==='signoff'&&body.done&&!launchKeys.filter(k=>k!=='signoff').every(k=>checks[k]?.done===true)){response=failure('launch_prerequisites',409);break;}
+          store.save('shop_launch_checks',{...current,checks,revision:current.revision+1},now());
+          response=result(launchStatus());break;
+        }
         case 'shop-notification-read': case 'shop-notification-settings': response=notifications.write(user,body);break;
         case 'shop-finance-record': case 'shop-finance-void': case 'shop-payout-request': case 'shop-payout-resolve': response=finance.write(user,body);break;
         case 'shop-developer-register': response=registerDeveloper(user,body);break;

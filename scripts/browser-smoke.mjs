@@ -76,7 +76,11 @@ try{
    await page.locator('.compact-owner-switch button').nth(1).waitFor();
    assert.equal(await page.getByRole('button',{name:'Manage',exact:true}).count(),1);
    await page.locator('.compact-owner-switch button').nth(1).click();
-   assert.equal(await page.locator('.store-management-tile').count(),11);
+   assert.equal(await page.locator('.store-management-tile').count(),12);
+   await page.getByRole('button',{name:'Launch readiness',exact:true}).click();
+   await page.locator('#shop-dialog .launch-check').first().waitFor();
+   assert.equal(await page.locator('#shop-dialog .launch-check').count(),8);
+   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Free trials',exact:true}).click();
    await page.locator('#shop-dialog .shop-row').filter({hasText:'Synthetic UAT company'}).getByRole('button',{name:'Record trial activation',exact:true}).click();
    await page.locator('#shop-dialog .shop-row').filter({hasText:'Trial active (recorded)'}).waitFor();
@@ -128,6 +132,22 @@ try{
    await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Add product',exact:true}).click();
    await page.locator('#shop-dialog input[name=imageUrl]').waitFor();
+   const add=page.locator('#shop-dialog form');
+   const key=add.locator('input[name=id]');
+   for(const value of ['staffdaycheckin','staffday-checkin']){
+    await key.fill(value);assert.equal(await key.evaluate(e=>e.checkValidity()),true);
+   }
+   await key.fill('uat-new-product');
+   await add.locator('input[name=name]').fill('UAT New Product');
+   await add.locator('textarea[name=km]').fill('កម្មវិធីសាកល្បង');
+   await add.locator('textarea[name=en]').fill('Synthetic listing');
+   await add.locator('input[name=usd]').fill('4.99');
+   await add.locator('input[name=manualTrialDays]').fill('15');
+   await add.locator('select[name=status]').selectOption('live');
+   await page.getByRole('button',{name:'Save',exact:true}).click();
+   await page.locator('#shop-dialog .compact-owner-product').filter({hasText:'UAT New Product'}).waitFor();
+   assert.equal(store.get('shop_products','uat-new-product').cents,499);
+   assert.equal(store.get('shop_products','uat-new-product').manualTrialDays,15);
    await page.getByRole('button',{name:'Close',exact:true}).click();
   }
   await work.selectOption('developer');

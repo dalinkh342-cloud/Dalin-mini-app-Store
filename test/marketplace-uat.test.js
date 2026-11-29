@@ -87,3 +87,19 @@ test('UAT trial notifications, reminder preference and sandbox isolation',t=>{
  store.save('shop_orders',{id:'DS-7777',name:'Sandbox app',status:'paid',paymentMode:'sandbox'},1);
  assert.ok(!ok('1','shop-notifications',{workspace:'owner'}).items.some(r=>r.name==='Sandbox app'));
 });
+
+test('launch readiness is owner-only, evidence required and signoff invalidated by changes',t=>{
+ const {call,ok}=setup(t);
+ assert.equal(call('3','shop-launch-status').status,403);
+ assert.equal(call('2','shop-launch-save',{key:'ios',done:true,note:'test',revision:0}).status,403);
+ assert.equal(ok('1','shop-launch-status').completed,0);
+ assert.equal(call('1','shop-launch-save',{key:'ios',done:true,note:'',revision:0}).status,400);
+ assert.equal(call('1','shop-launch-save',{key:'signoff',done:true,note:'synthetic',revision:0}).status,409);
+ let revision=0;
+ for(const key of ['ios','android','desktop','provider','backup','entitlement','legal','signoff']){
+  const r=ok('1','shop-launch-save',{key,done:true,note:'Synthetic test evidence',revision});revision=r.revision;
+ }
+ assert.equal(ok('1','shop-launch-status').completed,8);
+ assert.equal(call('1','shop-launch-save',{key:'ios',done:false,note:'',revision:0}).status,409);
+ assert.equal(ok('1','shop-launch-save',{key:'ios',done:false,note:'',revision}).completed,6);
+});

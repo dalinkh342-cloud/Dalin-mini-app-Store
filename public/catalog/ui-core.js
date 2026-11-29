@@ -5,6 +5,17 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ productKeyHint:['ប្រើអក្សរអង់គ្លេសតូច លេខ ឬសញ្ញា - ចំនួន ២–២៤ តួអក្សរ។ ចាប់ផ្តើមដោយអក្សរ។','Use 2–24 lowercase English letters, digits or hyphens, starting with a letter.'],
+ product_key_invalid:['Product key មិនត្រឹមត្រូវ។ ប្រើអក្សរតូច លេខ ឬសញ្ញា - ចំនួន ២–២៤ តួអក្សរ។','Invalid product key. Use 2–24 lowercase letters, digits or hyphens, starting with a letter.'],
+ product_key_exists:['Product key នេះមានរួចហើយ។ សូមជ្រើស key ថ្មី ឬកែផលិតផលចាស់។','This product key already exists. Choose a new key or edit the existing product.'],
+ launchTitle:['ត្រៀមបើកលក់','Launch readiness'],
+ launchNotice:['បញ្ជីនេះជាកំណត់ត្រាផ្ទៀងផ្ទាត់ដោយ Owner មិនមែនជាការធានា ឬបើកការលក់ដោយស្វ័យប្រវត្តិទេ។','Owner-recorded checks only. This does not verify evidence or enable a public launch.'],
+ launch_ios:['តេស្ត iPhone ពិត','Physical iPhone test'],launch_android:['តេស្ត Android ពិត','Physical Android test'],launch_desktop:['តេស្ត Telegram Desktop','Telegram Desktop test'],launch_provider:['ផ្ទៀងផ្ទាត់អ្នកផ្តល់សេវាទូទាត់','Payment provider verification'],launch_backup:['Production Backup និង Restore ដាច់ដោយឡែក','Production backup and isolated restore'],launch_entitlement:['បើក និងដកសិទ្ធិកម្មវិធីពិត','Actual app activation and revocation'],launch_legal:['អនុម័ត Terms និង Privacy Policy','Approved terms and privacy policy'],launch_signoff:['Owner អនុម័តការត្រៀមបើកលក់','Owner readiness sign-off'],
+ launchEvidence:['កំណត់ត្រាភស្តុតាង (មិនដាក់លេខសម្ងាត់ ឬទិន្នន័យអតិថិជន)','Evidence note (no secrets or customer data)'],launchDone:['បានផ្ទៀងផ្ទាត់','Recorded as checked'],launchPending:['រង់ចាំផ្ទៀងផ្ទាត់','Not checked'],launch_invalid:['សូមបំពេញភស្តុតាងត្រឹមត្រូវ។','Enter a valid evidence note.'],launch_conflict:['មានការកែប្រែថ្មី សូមបើកឡើងវិញ។','Checklist changed. Reopen and retry.'],launch_prerequisites:['ត្រូវបំពេញចំណុចមុនទាំងអស់សិន។','Complete all preceding checks first.'],launchGuide:['ចាប់ផ្តើមប្រើ Marketplace','Getting started'],
+ launchGuideText:['ស្វែងរក App ក្នុង Discover។ មើលព័ត៌មាន និងស្នើ Trial ប្រសិនបើមាន។ បន្ទាប់ពីទូទាត់ សូមមើល Orders និង My Apps។ សម្រាប់ជំនួយ សូមប្រើ Messages។','Browse Discover, open app details and request a trial where available. After payment, check Orders and My Apps. Use Messages for assistance.'],
+ launchDraft:['គំរូសារផ្សព្វផ្សាយ (មិនទាន់ផ្សាយ)','Launch campaign draft (not published)'],
+ launchDraftText:['ស្វែងរកកម្មវិធីអាជីវកម្មក្នុង Dalin App Marketplace។ មើលព័ត៌មាន និងទាក់ទងក្រុមលក់សម្រាប់តម្លៃ និងការសាកល្បង។','Explore business apps in Dalin App Marketplace. View app details and contact sales for pricing and available trials.'],
+
  notif_trial_pending:['សំណើសាកល្បងរង់ចាំអនុម័ត','Trial request awaiting approval'],
  notif_trial_active:['បានកត់បើកសិទ្ធិសាកល្បង','Trial activation recorded'],
  notif_trial_due:['ការសាកល្បងជិតផុតកំណត់','Trial ending soon'],
