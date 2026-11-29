@@ -13,7 +13,7 @@ function ownerPage(body, data) {
   });
   const actions = element('div', undefined, 'shop-actions shop-owner-actions');
   actions.append(button('botUpdates', () => updateCenter(data.products), true),
-    button('add', () => editProduct()), button('refresh', () => navigate('owner')));
+    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('refresh', () => navigate('owner')));
   body.append(element('h2', t('quickActions'), 'shop-section-title'), actions, dashboard,
     element('h2', t('products'), 'shop-section-title'));
   for (const p of data.products) {
@@ -41,6 +41,26 @@ function ownerPage(body, data) {
     card.append(button('preview', () => promoPreview(p)));
     body.append(card);
   }
+}
+async function reviewManagement() {
+  const rows=await api('shop-review-admin');
+  const panel=sheet('reviewManage');
+  if(!rows.length)panel.append(element('p',t('empty'),'shop-note'));
+  for(const r of rows){
+    const card=element('article',undefined,'shop-row review-card');
+    card.append(element('h3',r.name),element('strong','★'.repeat(r.rating)+' '+r.rating+'/5','review-stars'),badge('review_'+r.state));
+    if(r.comment)card.append(element('p',r.comment));
+    card.append(element('small',dateFormat(r.updated),'shop-muted'));
+    const actions=element('div',undefined,'shop-actions');
+    const moderate=(state,label)=>button(label,async()=>{
+      if(!await confirmAction(t(label)+' · '+r.name+'?'))return;
+      await api('shop-review-moderate',{id:r.id,state,revision:r.revision},true);await reviewManagement();
+    });
+    if(r.eligible && r.state!=='approved')actions.append(moderate('approved','reviewApprove'));
+    if(r.state!=='hidden')actions.append(moderate('hidden','reviewHide'));
+    card.append(actions);panel.append(card);
+  }
+  panel.append(button('refresh',reviewManagement));
 }
 function editProduct(p) {
   const panel = sheet(p ? 'edit' : 'add'), form = element('form');

@@ -114,7 +114,33 @@ function productDetail(p) {
     if (typeof tg.openTelegramLink === 'function') tg.openTelegramLink(p.updatesUrl);
     else location.assign(p.updatesUrl);
   }));
+  controls.append(button('reviewsTitle', () => reviewsPage(p)));
   panel.append(controls);
+}
+async function reviewsPage(p) {
+  const data=await api('shop-reviews',{product:p.id});
+  const panel=sheet('reviewsTitle');
+  panel.append(element('h3',p.name),element('p',data.count ? '★ '+data.average.toFixed(1)+' / 5 · '+data.count : t('reviewEmpty'),'shop-note'));
+  if(data.own) panel.append(element('p',t('reviewWrite')+' · '+t('review_'+data.own.state),'shop-muted'));
+  if(data.eligible) {
+    const form=element('form'), label=element('label',t('reviewRating')), select=element('select');
+    select.name='rating';select.required=true;
+    for(let i=5;i>=1;i--){const option=element('option','★'.repeat(i)+' '+i+'/5');option.value=String(i);select.append(option);}
+    select.value=String(data.own?.rating || 5);label.append(select);
+    form.append(label,field('reviewComment','comment',{tag:'textarea',maxLength:500,value:data.own?.comment||''}),element('p',t('reviewNotice'),'shop-muted'));
+    formButton(form,'save',async values=>{
+      await api('shop-review-save',{product:p.id,rating:Number(values.rating),comment:values.comment,revision:data.own?.revision||0},true);
+      await reviewsPage(p);show('reviewSubmitted');
+    });
+    panel.append(form);
+  } else panel.append(element('p',t('reviewIneligible'),'shop-muted'));
+  for(const row of data.reviews) {
+    const card=element('article',undefined,'shop-row review-card');
+    card.append(element('strong','★'.repeat(row.rating)+' '+row.rating+'/5','review-stars'),element('small',t('reviewVerified'),'shop-muted'));
+    if(row.comment)card.append(element('p',row.comment));
+    card.append(element('small',dateFormat(row.updated),'shop-muted'));panel.append(card);
+  }
+  panel.append(button('details',()=>productDetail(p)));
 }
 function invoiceForm(p, company = '') {
   const panel = sheet('buy'), form = element('form');

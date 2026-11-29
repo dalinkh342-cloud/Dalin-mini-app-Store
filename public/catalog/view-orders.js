@@ -80,4 +80,16 @@ function myAppsPage(body, rows) {
   }
   body.append(grid);
 }
-export { ordersPage, myAppsPage };
+function profilePage(body,data){
+  body.append(pageHeading('profile','profileDescription',button('refresh',()=>navigate('profile'))));
+  const card=element('section',undefined,'shop-row');
+  card.append(element('h2',data.name||t('profile')),element('p',t('profileLanguage')+': '+(data.language==='en'?'English':'ខ្មែរ'),'shop-muted'));
+  const stats=element('div',undefined,'profile-stats');
+  for(const [key,value] of [['profileOrders',data.orders],['profileApps',data.apps],['profileAwaiting',data.awaiting],['profileReviews',data.reviews]]){
+    const item=element('div',undefined,'shop-note');item.append(element('strong',String(value)),element('small',t(key)));stats.append(item);
+  }
+  const actions=element('div',undefined,'shop-actions');
+  actions.append(button('myApps',()=>navigate('myApps'),true),button('orders',()=>navigate('orders')),button('messages',()=>navigate('messages')));
+  card.append(stats,actions);body.append(card);
+}
+export { ordersPage, myAppsPage, profilePage };

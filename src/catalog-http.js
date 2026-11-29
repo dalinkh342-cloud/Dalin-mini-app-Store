@@ -146,7 +146,7 @@ export function catalogHandler({ config, bot, telegram }) {
           return json(res, 200, bot.catalogAction({ profile, action: body.product, requestId }));
         }
         if (typeof action === 'string' && action.startsWith('shop-')) {
-          const answer = bot.shop.api(String(profile.id), body);
+          const answer = bot.shop.api(String(profile.id), body, profile);
           return json(res, answer.status, answer.body);
         }
         const valid = action === 'session' || (action === 'language' && languages.has(language)) ||
