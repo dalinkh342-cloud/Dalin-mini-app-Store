@@ -14,6 +14,10 @@ function ordersPage(body, rows) {
     const summary = element('div', undefined, 'shop-order-summary');
     summary.append(element('small', row.id, 'shop-record-ref'), element('strong', amount, 'shop-money'));
     card.append(heading, element('p', row.company, 'shop-muted'), summary);
+    if(row.created)card.append(element('small',t('paymentCreatedAt')+': '+dateFormat(row.created),'shop-muted'));
+    if(row.paidAt)card.append(element('small',t('paymentPaidAt')+': '+dateFormat(row.paidAt),'shop-muted'));
+    if(row.paymentMode==='sandbox')card.append(element('p',t('paymentSandbox'),'shop-note'));
+    else if(row.method==='khqr'&&!row.paymentMode)card.append(element('p',t('paymentLegacy'),'shop-muted'));
     if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
     if (row.contact) card.append(element('p', row.contact, 'shop-muted'));
     if (state.session.owner && state.workspace==='owner') {
@@ -24,7 +28,7 @@ function ordersPage(body, rows) {
         await navigate('orders');
       }, primary);
       if (row.status === 'delivered') options.append(button('subscriptionDateEdit', () => subscriptionDateForm(row)));
-      if (row.status === 'paid') options.append(action('fulfill', 'confirmFulfill', 'shop-fulfill', true));
+      if (row.status === 'paid'&&row.paymentMode!=='sandbox') options.append(action('fulfill', 'confirmFulfill', 'shop-fulfill', true));
       if (row.method === 'stars' && ['paid', 'review', 'delivered', 'refund_failed'].includes(row.status)) {
         options.append(action('refund', 'confirmRefund', 'shop-refund'));
       }

@@ -44,6 +44,7 @@ export function summarizeShop(store, { time, period, productName }) {
   const actions = { activation: 0, unanswered: unansweredThreadIds(store).size, pending: 0 };
   for (const visit of visits) bins[Math.floor((visit.firstAt - start) / width)].visits++;
   for (const order of orders) {
+    if(order.paymentMode==='sandbox')continue;
     if (order.status === 'paid') actions.activation++;
     if (shopOrderNeedsPayment(order, time)) actions.pending++;
     if (!PAID_STATES.has(order.status) || !Number.isSafeInteger(order.paidAt) ||

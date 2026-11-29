@@ -18,6 +18,7 @@ export function monthlyReport({store,product,now,user,admin,month}){
  const ranking=new Map(),rowFor=(id,name)=>{if(!ranking.has(id))ranking.set(id,{name:product(id)?.name||name||id,orders:0,stars:0,khqrCents:0,earnings:0});return ranking.get(id);};
  const orders=admin?store.all('shop_orders'):[],first=new Map(),buyers=new Set();
  for(const r of orders){
+  if(r.paymentMode==='sandbox')continue;
   if(!states.has(r.status)||!integer(r.paidAt)||r.paidAt>time||!integer(r.amount)||r.amount===0)continue;
   const stars=r.method==='stars'&&r.currency==='XTR',khqr=r.method==='khqr'&&r.currency==='USD';
   if(!stars&&!khqr)continue;

@@ -114,7 +114,7 @@ export function khqrHandler({ config, store, shop, provider = payway(config.khqr
       const path = (req.url || '').split('?', 1)[0].slice(prefix.length);
       if (req.method === 'GET' && path === 'products') {
         return reply(res, 200, { sandbox: config.khqr.mode === 'sandbox',
-          products: shop.productsList().filter(p => p.status === 'live' && p.cents)
+          products: shop.productsList().filter(p => p.status === 'live' && !p.developerId && p.cents)
             .map(p => ({ id: p.id, name: p.name, km: p.km, amount: money(p.cents) })) });
       }
       if (req.method === 'GET' && path === 'web.css') {
@@ -147,7 +147,7 @@ export function khqrHandler({ config, store, shop, provider = payway(config.khqr
       const company = typeof body.company === 'string' ? body.company.trim() : '';
       const contact = typeof body.contact === 'string' ? body.contact.trim() : '';
       if (!requestKey.test(body.requestId || '') || !company || company.length > 80 || !emailPattern.test(contact) ||
-          product?.status !== 'live' || !product.cents || money(product.cents) !== body.amount) {
+          product?.status !== 'live' || product.developerId || !product.cents || money(product.cents) !== body.amount) {
         return reply(res, 400, { error: 'invalid_checkout' });
       }
       const existing = store.get('shop_requests', 'web:' + body.requestId);
@@ -164,7 +164,7 @@ export function khqrHandler({ config, store, shop, provider = payway(config.khqr
       const order = store.transaction(() => {
         const current = store.save('shop_orders', {
           id: store.serial('shop_orders', 'DS'), tranId: randomBytes(10).toString('hex'),
-          token: randomBytes(24).toString('hex'), method: 'khqr', currency: 'USD',
+          token: randomBytes(24).toString('hex'), method: 'khqr', currency: 'USD', paymentMode:config.khqr.mode==='production'?'production':'sandbox',
           product: product.id, name: product.name, company, contact, amount: product.cents,
           expires: time + life * minute, status: 'pending', created: time, updated: time,
         }, time);
@@ -187,6 +187,7 @@ export function khqrHandler({ config, store, shop, provider = payway(config.khqr
 export async function runKhqrJob({ store, config, shop, now = Date.now, provider }, job) {
   const order = store.get('shop_orders', job.payload.id);
   if (!order || order.method !== 'khqr' || order.status !== 'pending') { store.finish(job, 'done', now()); return; }
+  if(order.paymentMode&&config.khqr&&order.paymentMode!==config.khqr.mode){store.finish(job,'pending',now()+minute,'Payment environment mismatch');return;}
   if (!config.khqr && !provider) { store.finish(job, 'pending', now() + minute, 'Configure PayWay'); return; }
   let status;
   try { status = await (provider || payway(config.khqr)).verify(order); } catch { status = 'unavailable'; }
@@ -205,7 +206,7 @@ export async function runKhqrJob({ store, config, shop, now = Date.now, provider
       const state = status === 'paid' ? 'paid' : status === 'pending' ? 'expired' : 'review';
       const next = store.save('shop_orders', { ...current, status: state, ...(state === 'paid' ? { paidAt: time } : {}), updated: time }, time);
       store.forget('shop_qr', order.id);
-      if (state === 'paid') shop.notifyPaid(next);
+      if (state === 'paid' && next.paymentMode!=='sandbox') shop.notifyPaid(next);
       if (state === 'review') store.queue('telegram', 'shop-qr-review:' + order.id, {
         method: 'sendMessage', body: { chat_id: config.salesChat,
           text: 'ពិនិត្យប្រតិបត្តិការ KHQR · ' + order.id + '\nPayWay: ' + order.tranId },
