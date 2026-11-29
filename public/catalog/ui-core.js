@@ -5,6 +5,29 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  developer: ['អ្នកអភិវឌ្ឍ','Developer'],
+  developerDescription: ['ដាក់ស្នើកម្មវិធីសាធារណៈរបស់អ្នកឱ្យម្ចាស់ហាងពិនិត្យ។','Submit your public apps for Marketplace review.'],
+  developerName: ['ឈ្មោះអ្នកអភិវឌ្ឍសាធារណៈ','Public developer name'],
+  developerRegister: ['ចុះឈ្មោះអ្នកអភិវឌ្ឍ','Register as developer'],
+  developerAgreement: ['ខ្ញុំមានសិទ្ធិចែកចាយកម្មវិធី និងមាតិកានេះ ហើយតំណទាំងអស់ជាតំណសាធារណៈ។','I have distribution rights to this app and its content, and all submitted links are public.'],
+  developer_pending: ['រង់ចាំការអនុម័ត','Pending approval'],
+  developer_approved: ['បានអនុម័ត','Approved'],
+  developer_rejected: ['មិនបានអនុម័ត','Rejected'],
+  developer_draft: ['សេចក្តីព្រាង','Draft'],
+  developerApps: ['កម្មវិធីដែលបានដាក់ស្នើ','Submitted apps'],
+  developerSubmit: ['ដាក់ស្នើកម្មវិធី','Submit application'],
+  developerSaveDraft: ['រក្សាសេចក្តីព្រាង','Save draft'],
+  developerScreenshots: ['តំណរូបភាពសាធារណៈ (អតិបរមា ៣ បន្ទាត់)','Public screenshot URLs (up to 3 lines)'],
+  developerDemo: ['តំណវីដេអូណែនាំសាធារណៈ','Public demo video URL'],
+  developerPrice: ['តម្លៃ Stars ស្នើសម្រាប់ពេលក្រោយ','Proposed Stars price for later'],
+  developerNoCheckout: ['បញ្ជីកម្មវិធីខាងក្រៅបើកបានតាមតំណសាធារណៈ។ មិនទាន់អាចទូទាត់ប្រាក់ក្នុង Marketplace ទេ។','Third-party listings use public app links. Marketplace checkout is not enabled.'],
+  developerManage: ['គ្រប់គ្រងអ្នកអភិវឌ្ឍ','Manage developers'],
+  developerReject: ['បដិសេធ','Reject'],
+  developerPublisher: ['អ្នកបោះពុម្ព','Publisher'],
+  developer_invalid: ['ពិនិត្យព័ត៌មាន និងតំណសាធារណៈ។','Check required details and public HTTPS links.'],
+  developer_conflict: ['ទិន្នន័យបានផ្លាស់ប្តូរ ឬមិនអាចកែបាន។','Record changed or cannot be edited.'],
+  developer_not_approved: ['ត្រូវការការអនុម័តអ្នកអភិវឌ្ឍជាមុន។','Developer approval is required.'],
+  developer_checkout_disabled: ['មិនទាន់បើកការទូទាត់សម្រាប់អ្នកអភិវឌ្ឍខាងក្រៅ។','Third-party checkout is disabled.'],
   profile: ['គណនីរបស់ខ្ញុំ','Profile'],
   profileDescription: ['គណនី Telegram និងសកម្មភាព Marketplace របស់អ្នក។','Your Telegram account and Marketplace activity.'],
   profileOrders: ['ការបញ្ជាទិញ','Orders'],
@@ -204,6 +227,7 @@ const dictionary = {
   confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
 };
 const errors = {
+  developer_invalid:dictionary.developer_invalid,developer_conflict:dictionary.developer_conflict,developer_not_approved:dictionary.developer_not_approved,developer_checkout_disabled:dictionary.developer_checkout_disabled,
   review_not_eligible: dictionary.review_not_eligible,
   review_invalid: dictionary.review_invalid,
   review_conflict: dictionary.review_conflict,

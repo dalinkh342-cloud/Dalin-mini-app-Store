@@ -4,6 +4,7 @@ import { shopPage, productDetail } from './view-shop.js';
 
 let current = 'shop', screenVersion = 0;
 const routes = {
+  developer: {load:()=>import('./view-developer.js'),view:'developerPage',action:'shop-developer'},
   profile: { load: () => import('./view-orders.js'), view:'profilePage', action:'shop-profile' },
   myApps: { load: () => import('./view-orders.js'), view: 'myAppsPage', action: 'shop-my-apps' },
   messages: { load: () => import('./view-chat.js'), view: 'threadList', action: 'shop-threads' },
@@ -18,7 +19,7 @@ async function render(next = current, filter, refreshShop = true) {
   const version = ++screenVersion;
   const tabs = element('nav', undefined, 'shop-tabs');
   tabs.setAttribute('aria-label', t('mainNavigation'));
-  for (const key of ['shop', 'myApps', 'messages', 'orders', 'profile', ...(state.session.owner ? ['owner'] : [])]) {
+  for (const key of ['shop', 'myApps', 'messages', 'orders', 'profile', 'developer', ...(state.session.owner ? ['owner'] : [])]) {
     const item = button(key, () => { haptic(); return render(key); });
     item.setAttribute('aria-pressed', String(next === key));
     tabs.append(item);

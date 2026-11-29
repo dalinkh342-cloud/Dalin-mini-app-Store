@@ -13,7 +13,7 @@ function ownerPage(body, data) {
   });
   const actions = element('div', undefined, 'shop-actions shop-owner-actions');
   actions.append(button('botUpdates', () => updateCenter(data.products), true),
-    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('refresh', () => navigate('owner')));
+    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()), button('refresh', () => navigate('owner')));
   body.append(element('h2', t('quickActions'), 'shop-section-title'), actions, dashboard,
     element('h2', t('products'), 'shop-section-title'));
   for (const p of data.products) {
@@ -85,8 +85,8 @@ function editProduct(p) {
     field('platformAndroidUrl', 'androidUrl', { type:'url', maxLength:700, value:p?.androidUrl }),
     field('platformWebUrl', 'webUrl', { type:'url', maxLength:700, value:p?.webUrl }));
   const prices = element('div', undefined, 'shop-form-grid');
-  prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars }),
-    field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));
+  prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars, disabled:Boolean(p?.developerId) }),
+    field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', disabled:Boolean(p?.developerId), value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));
   form.append(prices);
   const label = element('label', t('state')), select = element('select');
   select.name = 'status';

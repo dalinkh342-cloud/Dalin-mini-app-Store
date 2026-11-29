@@ -185,3 +185,29 @@ test('customer profiles and moderated verified reviews isolate personal data',t=
   store.save('shop_orders',{...order,status:'refunded'},now());
   assert.equal(call('4','shop-reviews',{product:'fleetday'}).body.count,0);
 });
+
+test('developer submissions require approval and cannot enable checkout',t=>{
+ const {call,shop}=setup(t);
+ const registration={name:'Demo Developer',accepted:true};
+ assert.equal(call('3','shop-developer-register',registration).status,200);
+ const info=call('3','shop-developer').body.profile;
+ const app={name:'Demo App',km:'កម្មវិធី',en:'Demo',category:'tools',telegramUrl:'https://t.me/ExampleBot/demo',androidUrl:'',webUrl:'',imageUrl:'',demoUrl:'',screenshots:[],proposedStars:300,state:'pending'};
+ assert.equal(call('3','shop-submission-save',app).status,403);
+ assert.equal(call('3','shop-developer-moderate',{id:'3',state:'approved',revision:info.revision}).status,403);
+ assert.equal(call('1','shop-developer-moderate',{id:'3',state:'approved',revision:info.revision}).status,200);
+ assert.equal(call('3','shop-submission-save',app).status,400);
+ const submitted=call('3','shop-submission-save',{...app,category:'utilities'}).body;
+ assert.equal(submitted.state,'pending');
+ assert.equal(call('4','shop-developer').body.submissions.length,0);
+ assert.equal(call('4','shop-developer-admin').status,403);
+ assert.equal(call('4','shop-submission-save',{...app,id:submitted.id,category:'utilities'}).status,403);
+ assert.equal(shop.product(submitted.id),undefined);
+ assert.equal(call('3','shop-submission-moderate',{id:submitted.id,state:'approved',revision:submitted.revision}).status,403);
+ assert.equal(call('1','shop-submission-moderate',{id:submitted.id,state:'approved',revision:submitted.revision}).status,200);
+ const listing=call('4','shop-session').body.products.find(p=>p.id===submitted.id);
+ assert.equal(listing.developerName,'Demo Developer');assert.equal(listing.developerId,undefined);assert.equal(listing.stars,null);
+ assert.equal(call('4','shop-buy',{product:submitted.id,company:'Acme'}).status,409);
+ assert.equal(call('1','shop-product-save',{...shop.product(submitted.id),editing:true,stars:300}).status,409);
+ assert.equal(call('1','shop-product-save',{...shop.product(submitted.id),editing:true,status:'hidden'}).status,200);
+ assert.equal(shop.product(submitted.id).developerId,'3');
+});

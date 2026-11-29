@@ -14,6 +14,7 @@ const files = {
   'ui-core.js': ['ui-core.js', 'text/javascript; charset=utf-8'],
   'view-shop.js': ['view-shop.js', 'text/javascript; charset=utf-8'],
   'view-chat.js': ['view-chat.js', 'text/javascript; charset=utf-8'],
+  'view-developer.js': ['view-developer.js', 'text/javascript; charset=utf-8'],
   'view-orders.js': ['view-orders.js', 'text/javascript; charset=utf-8'],
   'view-owner.js': ['view-owner.js', 'text/javascript; charset=utf-8'],
   'view-studio.js': ['view-studio.js', 'text/javascript; charset=utf-8'],
