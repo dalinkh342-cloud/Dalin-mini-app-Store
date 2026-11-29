@@ -32,7 +32,7 @@ function acknowledge(store, id, now) {
   });
 }
 
-export async function poll(store, bot, telegram, signal, logger = console) {
+export async function poll(store, bot, telegram, signal, logger = console, monitor) {
   while (!signal.aborted) {
     try {
       const now = Date.now();
@@ -57,8 +57,10 @@ export async function poll(store, bot, telegram, signal, logger = console) {
             { signal, timeout: 3500 }).catch(() => {});
         }
       }
+      if(monitor){monitor.lastPollAt=Date.now();monitor.pollFailures=0;}
     } catch (error) {
       if (signal.aborted) break;
+      if(monitor){monitor.lastPollErrorAt=Date.now();monitor.pollFailures++;}
       if (error.status === 401 || error.status === 409) throw error;
       logger.warn(error.message);
       await sleep(Math.max(1500, (error.retryAfter || 0) * 1000), null, { signal }).catch(() => {});

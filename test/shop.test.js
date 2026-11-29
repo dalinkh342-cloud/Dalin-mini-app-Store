@@ -329,3 +329,18 @@ test('monthly reports use Cambodia boundaries, separate currency and restrict de
  assert.equal(call('4','shop-report',{workspace:'developer',month:'2026-04'}).status,403);
  assert.equal(call('1','shop-report',{workspace:'owner',month:'2026-05'}).status,400);
 });
+
+test('owner monitoring returns aggregate health without private payloads or retry side effects',t=>{
+ const {store,config,call,now}=setup(t);
+ config.monitor={lastPollAt:now()-1000,pollFailures:0};
+ store.queue('telegram','private-job',{secret:'private-data'},now());
+ const job=store.due('telegram',now());store.finish(job,'failed',now(),'private-error');
+ store.queue('notion','next-job',{secret:'private-data'},now());
+ assert.equal(call('3','shop-system-health').status,403);
+ assert.equal(call('2','shop-system-health').status,403);
+ const res=call('1','shop-system-health');
+ assert.equal(res.status,200);assert.equal(res.body.database.status,'reachable');assert.equal(res.body.bot.status,'recent');
+ assert.equal(res.body.totals.failed,1);assert.equal(res.body.totals.due,1);assert.equal(res.body.backup,'unverified');
+ assert.ok(!JSON.stringify(res).includes('private-'));assert.equal(store.failed(),1);
+ config.monitor.pollFailures=1;assert.equal(call('1','shop-system-health').body.bot.status,'poll_error');
+});

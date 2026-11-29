@@ -20,6 +20,7 @@ const files = {
   'view-orders.js': ['view-orders.js', 'text/javascript; charset=utf-8'],
   'view-owner.js': ['view-owner.js', 'text/javascript; charset=utf-8'],
   'view-notifications.js': ['view-notifications.js', 'text/javascript; charset=utf-8'],
+  'view-monitor.js': ['view-monitor.js', 'text/javascript; charset=utf-8'],
   'view-reports.js': ['view-reports.js', 'text/javascript; charset=utf-8'],
   'report-csv.js': ['report-csv.js', 'text/javascript; charset=utf-8'],
   'view-media.js': ['view-media.js', 'text/javascript; charset=utf-8'],
