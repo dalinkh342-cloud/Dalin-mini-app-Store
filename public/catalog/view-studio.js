@@ -1,4 +1,5 @@
 import { tg, t, msg, api, element, button, sheet, badge, field, formButton, dialog, dateFormat, confirmAction } from './ui-core.js';
+import {navIcon} from './premium-nav.js';
 import {mediaPicker} from './view-media.js';
 async function updateCenter(products) {
   const rows = await api('shop-updates');
@@ -68,13 +69,13 @@ async function uploadStudioVideo(file) {
 
 async function updateForm(products) {
   let saved=await api('shop-saved-destinations');
-  const panel = sheet('updateCompose');
-  panel.classList.add('studio');
+  const panel = sheet('studioCreatePost');
+  panel.classList.add('studio','studio-compose-new');
   const available = products.filter(item => item.status === 'live');
   if (!available.length) { panel.append(element('p', t('empty'))); return; }
 
   const form = element('form', undefined, 'studio-flow');
-  const destinations = studioSection('studioRecipient');
+  const destinations = studioSection('studioStepDestination');
   const routes = element('fieldset', undefined, 'studio-routes');
   routes.setAttribute('aria-label', t('studioRecipient'));
   const options = [
@@ -92,7 +93,7 @@ async function updateForm(products) {
     radio.value = value;
     radio.checked = value === 'test';
     const copy = element('span');
-    copy.append(element('strong', t(title)));label.title=t(description);
+    copy.append(navIcon(({channel:'marketing',group:'group',subscribers:'profile',test:'test'})[value]),element('strong',t(title)));label.title=t(description);
     label.append(radio, copy);
     routes.append(label);
   }
@@ -122,10 +123,10 @@ async function updateForm(products) {
   const channelSaved=savedControl('channel',target),groupSaved=savedControl('group',groupTarget);
   destinations.append(routes,routeHelp, target,channelSaved,groupTarget,groupSaved, element('small', t('studioGroup'), 'studio-note'));
 
-  const content = studioSection('studioContent');
+  const content = studioSection('studioStepContent');
   const formats = element('fieldset', undefined, 'studio-formats');
   formats.setAttribute('aria-label', t('updateFormat'));
-  for (const [value, title] of [['text', 'updateText'], ['banner', 'updateBanner'], ['poster','studioPoster'], ['video', 'studioVideo']]) {
+  for (const [value, title] of [['text', 'studioShortText'], ['banner', 'studioShortBanner'], ['poster','studioShortPoster'], ['video', 'studioVideo']]) {
     const option = element('label');
     const radio = element('input');
     radio.type = 'radio';
@@ -141,12 +142,19 @@ async function updateForm(products) {
   const videoUrl = field('studioVideoURL', 'videoUrl', { type: 'url', maxLength: 700, placeholder: 'https://…/demo.mp4' });
   const urlInput = videoUrl.querySelector('input');
   urlInput.addEventListener('change',()=>{if(urlInput.value)fileInput.value='';});
-  videoFields.append(upload, element('small', t('studioVideoNote'), 'shop-muted'), videoUrl,mediaPicker(urlInput,'video'));
+  const addVideo=button('studioAddVideo',()=>fileInput.click());addVideo.className='studio-upload-tile';addVideo.replaceChildren(navIcon('video'),element('strong',t('studioAddVideo')),element('small',t('studioAddMediaHint')));
+  const filename=element('p',undefined,'shop-muted');filename.setAttribute('role','status');
+  fileInput.addEventListener('change',()=>{filename.textContent=fileInput.files[0]?.name||'';if(fileInput.files.length)urlInput.value='';});
+  upload.classList.add('studio-file-control');
+  const videoOptions=element('details',undefined,'studio-extra');videoOptions.append(element('summary',t('studioMediaOptions')),videoUrl,mediaPicker(urlInput,'video'),element('small',t('studioVideoNote'),'shop-muted'));
+  videoFields.append(addVideo,upload,filename,videoOptions);
   const posterField = field('studioPosterUrl','posterUrl',{type:'url',maxLength:700,placeholder:'https://…/poster.jpg'});
   posterField.append(element('small',t('studioPosterHint'),'shop-muted'));
   const posterPicker=mediaPicker(posterField.querySelector('input'),'image');
   const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
   const labelText = message.firstChild;
+  inputPlaceholder(message.querySelector('textarea'));
+  function inputPlaceholder(el){el.placeholder=t('studioCaptionPlaceholder');el.rows=3;}
   const input = message.querySelector('textarea');
   const hint = element('small', t('studioMediaLimit'), 'shop-muted');
   const counter = element('small', undefined, 'studio-counter');
@@ -188,20 +196,21 @@ async function updateForm(products) {
     videoFields.hidden = !isVideo;
     fileInput.disabled = !isVideo;
     urlInput.disabled = !isVideo || Boolean(fileInput.files.length);
-    labelText.textContent = t(media === 'text' ? 'chatText' : 'studioCaption');
+    labelText.textContent = t('studioStepCaption');
     input.required = !isVideo;
     input.maxLength = media === 'text' ? 2400 : 950;
-    hint.hidden = counter.hidden = media === 'text';
+    hint.hidden = media === 'text';counter.hidden=false;
     counter.textContent = input.value.length + ' / ' + input.maxLength;
     input.setCustomValidity(input.value.trim().length > input.maxLength ? t('studioMediaLimit') : '');
   }
 
-  content.append(formats, videoFields, posterField, posterPicker, message, hint, counter, choices, cta);
+  const extras=element('details',undefined,'studio-extra');extras.append(element('summary',t('studioPostOptions')),choices,cta);
+  content.append(formats,videoFields,posterField,posterPicker,message,hint,counter,extras);
   form.append(destinations, content);
   form.addEventListener('change', sync);
   input.addEventListener('input', sync);
   let lastFile, receipt;
-  formButton(form, 'studioNext', async data => {
+  formButton(form, 'studioPreviewPost', async data => {
     const selected = checks.filter(control => control.checked).map(control => control.value);
     if (!selected.length) throw new Error('updateChooseProducts');
     delete data.videoFile;

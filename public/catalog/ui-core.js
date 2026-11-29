@@ -5,6 +5,20 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ studioCreatePost:['បង្កើតប្រកាស','Create post'],
+ studioStepDestination:['១. គោលដៅផ្សព្វផ្សាយ','1. Publish to'],
+ studioStepContent:['២. ប្រភេទមាតិកា','2. Content type'],
+ studioStepCaption:['៣. សារភ្ជាប់','3. Caption'],
+ studioShortText:['អត្ថបទ','Text'],
+ studioShortBanner:['បដា','Banner'],
+ studioShortPoster:['រូបផ្សព្វផ្សាយ','Poster'],
+ studioAddVideo:['បន្ថែមវីដេអូ','Add video'],
+ studioAddMediaHint:['ផ្ទុក MP4 ឬជ្រើសពី Media Library','Upload MP4 or choose from Media Library'],
+ studioMediaOptions:['តំណវីដេអូ / Media Library','Video URL / Media Library'],
+ studioCaptionPlaceholder:['សរសេរសាររបស់អ្នក...','Write your message...'],
+ studioPostOptions:['ជម្រើសផលិតផល និងតំណបន្ថែម','Product and link options'],
+ studioPreviewPost:['មើលជាមុន មុនផ្សព្វផ្សាយ','Preview before publishing'],
+
  compactOverview:['ទិដ្ឋភាពទូទៅ','Overview'],
  compactManage:['គ្រប់គ្រង','Manage'],
  compactProducts:['គ្រប់គ្រងផលិតផល','Manage products'],

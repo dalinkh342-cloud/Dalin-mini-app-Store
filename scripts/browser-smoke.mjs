@@ -63,6 +63,17 @@ try{
    await page.getByRole('button',{name:'Business reports',exact:true}).click();
    await page.locator('#shop-dialog .report-content').waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
+   await page.getByRole('button',{name:'Marketing Studio',exact:true}).click();
+   await page.getByRole('button',{name:'Compose an update',exact:true}).click();
+   await page.locator('.studio-compose-new').waitFor();
+   assert.equal(await page.locator('.studio-compose-new .studio-route').count(),4);
+   assert.equal(await page.locator('input[name=destination]:checked').inputValue(),'test');
+   await page.locator('.studio-formats label').filter({hasText:'Video'}).click();
+   await page.getByRole('button',{name:/Add video/}).waitFor();
+   await page.locator('.studio-route[data-destination=channel]').click();
+   await page.locator('.studio-saved-target:visible summary').click();
+   await page.locator('.studio-saved-target:visible select').waitFor();
+   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Media Library',exact:true}).click();
    await page.locator('#shop-dialog input[type=file]').waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
