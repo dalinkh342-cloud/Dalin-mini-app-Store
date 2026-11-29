@@ -7,8 +7,17 @@ async function updateCenter(products) {
     button('updateCompose', () => updateForm(products), true),
     element('h3', t('updateHistory')),
     button('refresh', () => updateCenter(products)));
-  if (!rows.length) panel.append(element('p', t('empty'), 'shop-note'));
-  for (const row of rows) {
+
+  const filter = element('select'); filter.setAttribute('aria-label', t('studioRecipient'));
+  for (const [key,label] of [['all','studioAllHistory'],['channel','updateChannel'],['group','studioMarketingGroup'],['subscribers','updateSubscribers'],['test','updateTest'],['draft','studioDrafts']]) {
+    const option = element('option', t(label)); option.value=key; filter.append(option);
+  }
+  const history=element('div'); panel.append(filter,history);
+  function drawHistory() {
+    history.replaceChildren();
+    const shown=rows.filter(row=>filter.value==='all'||(filter.value==='draft'?row.state==='draft':(row.destination||'subscribers')===filter.value));
+    if(!shown.length) history.append(element('p',t('studioHistoryEmpty'),'shop-note'));
+    for (const row of shown) {
     const item = element('article', undefined, 'shop-row');
     const message = row.text.length > 130 ? row.text.slice(0, 130) + '…' : row.text;
     item.append(element('h3', row.name), element('p', message),
@@ -21,8 +30,10 @@ async function updateCenter(products) {
         element('small', updateSummary(row), 'shop-muted'),
         button('preview', () => updatePreview(row, products)));
     }
-    panel.append(item);
+    history.append(item);
+    }
   }
+  filter.onchange=drawHistory; drawHistory();
 }
 function updateSummary(row) {
   return ['updateSent', 'updateFailed', 'updateSkipped', 'updateUncertain', 'updateRemaining']
@@ -37,6 +48,7 @@ function studioSection(key) {
 function studioRoute(row) {
   if (row.destination === 'test') return t('updateTest');
   if (row.destination === 'channel') return t('updateChannel') + (row.channel ? ' · ' + row.channel : '');
+  if (row.destination === 'group') return t('studioMarketingGroup') + ' · ' + (row.group || row.groupTarget || '');
   return t('updateSubscribers') + ' · ' + row.audience;
 }
 
@@ -65,6 +77,7 @@ function updateForm(products) {
   routes.setAttribute('aria-label', t('studioRecipient'));
   const options = [
     ['channel', 'updateChannel', 'studioChannelDesc'],
+    ['group', 'studioMarketingGroup', 'studioGroupDesc'],
     ['subscribers', 'updateSubscribers', 'studioSubsDesc'],
     ['test', 'updateTest', 'studioTestDesc'],
   ];
@@ -88,12 +101,14 @@ function updateForm(products) {
   const cta = field('studioCTA', 'channelLink', {
     type: 'url', placeholder: 'https://t.me/…', maxLength: 160, autocomplete: 'off',
   });
-  destinations.append(routes, target, element('small', t('studioGroup'), 'studio-note'));
+  const groupTarget = field('studioGroupTarget','publishGroup',{type:'text',maxLength:160,placeholder:'https://t.me/… / -100…',autocomplete:'off'});
+  groupTarget.append(element('small',t('studioGroupHint'),'shop-muted'));
+  destinations.append(routes, target, groupTarget, element('small', t('studioGroup'), 'studio-note'));
 
   const content = studioSection('studioContent');
   const formats = element('fieldset', undefined, 'studio-formats');
   formats.setAttribute('aria-label', t('updateFormat'));
-  for (const [value, title] of [['text', 'updateText'], ['banner', 'updateBanner'], ['video', 'studioVideo']]) {
+  for (const [value, title] of [['text', 'updateText'], ['banner', 'updateBanner'], ['poster','studioPoster'], ['video', 'studioVideo']]) {
     const option = element('label');
     const radio = element('input');
     radio.type = 'radio';
@@ -109,6 +124,8 @@ function updateForm(products) {
   const videoUrl = field('studioVideoURL', 'videoUrl', { type: 'url', maxLength: 700, placeholder: 'https://…/demo.mp4' });
   const urlInput = videoUrl.querySelector('input');
   videoFields.append(upload, element('small', t('studioVideoNote'), 'shop-muted'), videoUrl);
+  const posterField = field('studioPosterUrl','posterUrl',{type:'url',maxLength:700,placeholder:'https://…/poster.jpg'});
+  posterField.append(element('small',t('studioPosterHint'),'shop-muted'));
   const message = field('chatText', 'text', { tag: 'textarea', maxLength: 2400, required: true });
   const labelText = message.firstChild;
   const input = message.querySelector('textarea');
@@ -141,7 +158,13 @@ function updateForm(products) {
     const isVideo = media === 'video';
     target.hidden = destination !== 'channel';
     target.querySelector('input').disabled = target.hidden;
-    cta.hidden = destination === 'channel';
+    groupTarget.hidden = destination !== 'group';
+    groupTarget.querySelector('input').disabled = groupTarget.hidden;
+    groupTarget.querySelector('input').required = !groupTarget.hidden;
+    posterField.hidden = media !== 'poster';
+    posterField.querySelector('input').disabled = posterField.hidden;
+    posterField.querySelector('input').required = !posterField.hidden;
+    cta.hidden = destination === 'channel' || destination === 'group';
     cta.querySelector('input').disabled = cta.hidden;
     videoFields.hidden = !isVideo;
     fileInput.disabled = !isVideo;
@@ -154,7 +177,7 @@ function updateForm(products) {
     input.setCustomValidity(input.value.trim().length > input.maxLength ? t('studioMediaLimit') : '');
   }
 
-  content.append(formats, videoFields, message, hint, counter, choices, cta);
+  content.append(formats, videoFields, posterField, message, hint, counter, choices, cta);
   form.append(destinations, content);
   form.addEventListener('change', sync);
   input.addEventListener('input', sync);
@@ -182,6 +205,8 @@ function updatePreview(row, products, localFile) {
   const panel = sheet('studioNext');
   panel.classList.add('studio');
   const isChannel = row.destination === 'channel';
+  const isGroup = row.destination === 'group';
+  const isBroadcast = isChannel || isGroup;
   const isTest = row.destination === 'test';
   const route = studioSection('studioRecipient');
   route.classList.add('studio-destination-review');
@@ -258,14 +283,14 @@ function updatePreview(row, products, localFile) {
     const test = element('form');
     test.append(element('p', t('updateTestHelp'), 'shop-muted'));
     formButton(test, 'updateTest', async () => {
-      if (!await confirmAction(t('studioConfirm') + ' ' + studioRoute(row))) return;
+      if (!await confirmAction(t('studioTestOnly'))) return;
       const queued = await api('shop-update-test', { id: row.id }, true);
       updatePreview(queued, products, localFile);
     });
     panel.append(test);
   }
   if (isTest) return;
-  if (!isChannel && row.subscribeUrl) {
+  if (!isBroadcast && row.subscribeUrl) {
     const tools = element('div', undefined, 'shop-actions');
     const refresh = button('updateCount', async () => {
       try {
@@ -296,14 +321,14 @@ function updatePreview(row, products, localFile) {
     clip.setAttribute('aria-label', t('updateCopyInvite'));
     panel.append(element('p', t('updateSubscribeHint'), 'shop-muted'), tools, clip, feedback);
   }
-  if ((isChannel && !row.channel) || (!isChannel && !row.audience)) {
-    panel.append(element('p', msg(isChannel ? 'channel_unconfigured' : 'update_no_audience'), 'shop-note'));
+  if ((isChannel && !row.channel) || (isGroup && !row.group) || (!isBroadcast && !row.audience)) {
+    panel.append(element('p', msg(isBroadcast ? 'channel_unconfigured' : 'update_no_audience'), 'shop-note'));
     return;
   }
   const form = element('form');
   formButton(form, isChannel ? 'publish' : 'sendUpdate', async () => {
     if (!await confirmAction(t('studioConfirm') + ' ' + studioRoute(row))) return;
-    const queued = await api('shop-update-send', { id: row.id, expected: row.audience, expectedChannel: isChannel ? row.channel : undefined }, true);
+    const queued = await api('shop-update-send', { id: row.id, expected: row.audience, expectedChannel: isChannel ? row.channel : isGroup ? row.group : undefined }, true);
     updatePreview(queued, products, localFile);
     dialog.querySelector('.shop-sheet').append(element('p', t('updateQueued'), 'shop-note'));
   });

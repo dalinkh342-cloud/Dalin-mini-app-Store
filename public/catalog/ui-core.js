@@ -5,6 +5,17 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  studioGroupTarget: ['Group សម្រាប់ផ្សព្វផ្សាយ', 'Marketing group destination'],
+  studioGroupDesc: ['ផ្សាយទៅ Group ដែលអ្នកគ្រប់គ្រង។ មិនមែនក្រុមលក់ផ្ទៃក្នុងទេ។', 'Publish to a group you manage, separate from the internal sales group.'],
+  studioGroupHint: ['បញ្ចូលតំណ t.me សាធារណៈ ឬលេខ Chat ID អវិជ្ជមាន។ Bot ត្រូវមានសិទ្ធិផ្ញើសារ។', 'Enter a public t.me link or negative chat ID. The bot must have posting permission.'],
+  studioMarketingGroup: ['Telegram Group', 'Telegram group'],
+  studioPoster: ['Poster ផ្ទាល់ខ្លួន', 'Custom poster'],
+  studioPosterUrl: ['តំណ JPG ឬ PNG (HTTPS)', 'Public JPG or PNG URL (HTTPS)'],
+  studioPosterHint: ['ប្រើតំណរូបភាពសាធារណៈផ្ទាល់។', 'Use a direct public image URL.'],
+  studioAllHistory: ['ទាំងអស់', 'All destinations'],
+  studioDrafts: ['សេចក្តីព្រាង', 'Drafts'],
+  studioHistoryEmpty: ['មិនមានប្រវត្តិសម្រាប់គោលដៅនេះទេ។', 'No campaigns match this destination.'],
+  studioTestOnly: ['ផ្ញើសាកទៅ Chat ផ្ទាល់របស់ Owner ប៉ុណ្ណោះ', 'Send a test to owner’s private bot chat only'],
   platformTitle: ['ប្រភេទប្រព័ន្ធ', 'Platforms'],
   platformAll: ['គ្រប់ប្រព័ន្ធ', 'All platforms'],
   platformTelegram: ['Telegram', 'Telegram'],
@@ -64,7 +75,7 @@ const dictionary = {
   invoicePaid: ['ការទូទាត់បានជោគជ័យ។', 'Payment successful.'],
   invoicePending: ['កំពុងរង់ចាំការបញ្ជាក់ពី Telegram។', 'Waiting for Telegram to confirm payment.'],
   invoiceCancelled: ['បានបោះបង់ការទូទាត់។', 'Payment cancelled.'],
-  botUpdates: ['ផ្ទាំងផ្សាយដំណឹង', 'Publishing Studio'],
+  botUpdates: ['ផ្ទាំងផ្សព្វផ្សាយ', 'Marketing Studio'],
   studioRecipient: ['គោលដៅសារ', 'Destination'],
   studioContent: ['មាតិកាដំណឹង', 'Message content'],
   studioGroup: ['ក្រុមលក់ប្រើសម្រាប់សំណើ និងការងារផ្ទៃក្នុង។', 'The sales group handles requests and internal work.'],

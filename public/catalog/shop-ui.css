@@ -409,3 +409,5 @@ body,.app-bar{background:var(--shop-bg);color:var(--shop-text)}.app-bar{border-c
 .my-apps-grid .shop-record{margin-bottom:0;min-width:0}.my-apps-grid .shop-row-heading{flex-wrap:wrap}.my-apps-grid .shop-actions{margin-top:4px}.my-apps-grid .shop-muted{margin:2px 0}.my-apps-grid .shop-actions button{flex:1 1 auto}
 
 .platform-actions{display:grid;grid-template-columns:1fr;gap:8px;margin:6px 0 14px}.platform-actions button{text-align:left}.shop-product-copy .market-platform-label{font-size:12px;font-weight:650;color:var(--shop-hint);margin-top:5px}.platform-controls{align-items:end}.platform-controls .market-filter{min-width:0}@media(min-width:640px){.market-controls.platform-controls{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}}
+
+.studio-route[data-destination="group"]{--route-color:#d18b34}.studio .studio-formats{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-home select{margin:8px 0 12px}.studio [hidden]{display:none!important}.studio-destination-review{overflow-wrap:anywhere}
