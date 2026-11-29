@@ -56,7 +56,7 @@ export function logoUpload(input){
   img.src=url.href;sample.append(img);
  }
  input.addEventListener('change',draw);draw();
- const file=element('input');file.type='file';file.accept='image/jpeg,image/png,.jpg,.jpeg,.png';file.setAttribute('aria-label',t('logoUpload'));
+ const file=element('input');file.type='file';file.accept='image/jpeg,image/png,.jpg,.jpeg,.png';file.setAttribute('aria-label',t('logoChooseFile'));
  const label=element('label'),consent=element('input');consent.type='checkbox';label.className='developer-agreement';label.append(consent,element('span',t('mediaPublic')));
  const upload=button('logoUpload',async()=>{
   if(!file.files[0]||!consent.checked){status.textContent=t('logoConsent');return;}
