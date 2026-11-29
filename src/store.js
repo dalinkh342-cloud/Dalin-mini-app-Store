@@ -121,7 +121,7 @@ export function openStore(path) {
     diagnostics(time) {
       const check=db.prepare('SELECT 1 AS ok').get().ok===1;
       const jobs=db.prepare("SELECT type,state,count(*) AS count, SUM(CASE WHEN state='pending' AND due<=? THEN 1 ELSE 0 END) AS due, SUM(CASE WHEN state='pending' AND attempts>0 THEN 1 ELSE 0 END) AS retrying FROM jobs GROUP BY type,state ORDER BY type,state").all(time);
-      const counts=db.prepare("SELECT kind,count(*) AS count FROM records WHERE kind IN ('shop_orders','shop_products','shop_developers','shop_submissions','shop_reviews','shop_updates','shop_payouts','shop_settlements') GROUP BY kind").all();
+      const counts=db.prepare("SELECT kind,count(*) AS count FROM records WHERE kind IN ('shop_orders','shop_products','shop_developers','shop_submissions','shop_reviews','shop_updates','shop_payouts','shop_settlements','shop_trials') GROUP BY kind").all();
       return {check,jobs,counts};
     },
     failed() { return db.prepare("SELECT count(*) AS count FROM jobs WHERE state='failed'").get().count; },

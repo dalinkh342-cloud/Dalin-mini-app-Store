@@ -47,7 +47,7 @@ const chatActions = new Set(['staffday', 'inventra', 'luyvio', 'fleetday', 'mine
 const languages = new Set(['km', 'en']);
 
 export function telegramProfile(initData, token, now = Date.now()) {
-  if (typeof initData !== 'string') return;
+  if (typeof initData !== 'string' || initData.length > 16384) return;
   const fields = new URLSearchParams(initData);
   if (new Set(fields.keys()).size !== fields.size) return;
   const hash = fields.get('hash');
@@ -102,6 +102,7 @@ export function catalogHandler({ config, bot, telegram }) {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     try {
       const path = req.url.split('?', 1)[0].slice(root.length);
       if(path.startsWith('media/')){
