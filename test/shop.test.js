@@ -344,3 +344,22 @@ test('owner monitoring returns aggregate health without private payloads or retr
  assert.ok(!JSON.stringify(res).includes('private-'));assert.equal(store.failed(),1);
  config.monitor.pollFailures=1;assert.equal(call('1','shop-system-health').body.bot.status,'poll_error');
 });
+
+test('saved marketing destinations are private, durable, typed and do not publish',t=>{
+ const {call,store}=setup(t);
+ const a={kind:'channel',name:'Public channel',link:'https://t.me/DalinNews'};
+ assert.equal(call('3','shop-destination-save',a).status,403);
+ assert.equal(call('2','shop-saved-destinations').status,403);
+ assert.equal(call('1','shop-destination-save',{...a,link:'https://t.me/+private'}).status,400);
+ const row=call('1','shop-destination-save',a).body;
+ assert.equal(row.link,a.link);
+ assert.equal(call('1','shop-destination-save',{...a,name:'Updated'}).status,200);
+ assert.equal(call('1','shop-saved-destinations').body.length,1);
+ assert.equal(call('1','shop-destination-save',{kind:'group',name:'Internal',link:'-10'}).status,400);
+ assert.equal(call('1','shop-destination-save',{kind:'group',name:'Marketing',link:'-100123'}).status,200);
+ assert.equal(call('1','shop-saved-destinations').body.length,2);
+ assert.equal(store.all('shop_updates').length,0);
+ assert.equal(call('3','shop-destination-remove',{id:row.id}).status,403);
+ assert.equal(call('1','shop-destination-remove',{id:row.id}).status,200);
+ assert.equal(call('1','shop-saved-destinations').body.length,1);
+});

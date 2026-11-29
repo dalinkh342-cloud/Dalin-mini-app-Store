@@ -2,7 +2,7 @@ import { systemSnapshot } from './shop-monitor.js';
 import { monthlyReport } from './shop-reports.js';
 import { createNotifications } from './shop-notifications.js';
 import { createFinance } from './shop-finance.js';
-import { createShopUpdates } from './shop-updates.js';
+import { createShopUpdates, parseChannelLink } from './shop-updates.js';
 import { cambodiaDayStart, shopOrderNeedsPayment, summarizeShop, unansweredThreadIds } from './shop-dashboard.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { localDateEnd, formattedDate } from './config.js';
@@ -484,6 +484,9 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       const row = updates.preview(body.id);
       return row ? result(row) : failure('not_found', 404);
     }
+    if (body.action === 'shop-saved-destinations') {
+      return owner(user) ? result(store.all('shop_saved_destinations').filter(r=>r.owner===user&&!r.deleted).sort((a,b)=>b.updated-a.updated)) : failure('forbidden',403);
+    }
     if (body.action === 'shop-updates') {
       return owner(user) ? result(updates.history(user)) : failure('forbidden', 403);
     }
@@ -530,7 +533,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) && body.scope !== 'own' ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test', 'shop-destination-save', 'shop-destination-remove'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -552,6 +555,22 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         case 'shop-promo-save': response = makePromo(body, user); break;
         case 'shop-promo-publish': response = publishPromo(body.id); break;
         case 'shop-promo-end': response = endPromo(body.id); break;
+        case 'shop-destination-save': {
+          const kind=body.kind, name=compact(body.name,65), raw=typeof body.link==='string'?body.link.trim():'';
+          const info=parseChannelLink(raw);
+          const link=kind==='group'&&/^-\d{1,20}$/.test(raw)?raw:info?.target?info.url:'';
+          if(!['channel','group'].includes(kind)||!link||!name||link===String(config.salesChat||'')||info?.target===String(config.salesChat||'')){response=failure('destination_invalid');break;}
+          const id=user+':'+kind+':'+link.toLowerCase();
+          const old=store.get('shop_saved_destinations',id);
+          const count=store.all('shop_saved_destinations').filter(r=>r.owner===user&&!r.deleted).length;
+          if((!old||old.deleted)&&count>=50){response=failure('destination_limit',409);break;}
+          response=result(store.save('shop_saved_destinations',{id,owner:user,kind,name,link,deleted:false,updated:now()},now()));break;
+        }
+        case 'shop-destination-remove': {
+          const row=typeof body.id==='string'&&store.get('shop_saved_destinations',body.id);
+          if(!row||row.owner!==user||row.deleted){response=failure('not_found',404);break;}
+          response=result(store.save('shop_saved_destinations',{...row,deleted:true,updated:now()},now()));break;
+        }
         case 'shop-update-save': {
           const draft = updates.saveDraft(body, user);
           response = draft ? result(draft) : failure('update_invalid');

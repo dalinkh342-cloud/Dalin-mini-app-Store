@@ -5,6 +5,16 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ savedDestinations:['តំណដែលបានរក្សាទុក','Saved destinations'],
+ savedChoose:['ជ្រើសតំណដែលបានរក្សាទុក','Choose saved destination'],
+ savedName:['ឈ្មោះសម្គាល់','Destination name'],
+ savedSave:['រក្សាទុកតំណ','Save link'],
+ savedRemove:['ដកចេញពីបញ្ជី','Remove saved link'],
+ savedConfirm:['ដកតំណនេះចេញពីបញ្ជីដែលបានរក្សាទុក?','Remove this saved link?'],
+ savedHint:['រក្សាទុកតំណសាធារណៈ Channel ឬ Group។ ការរក្សាទុកមិនផ្ញើសារទេ។','Save public channel or group links. Saving does not publish a post.'],
+ destination_invalid:['សូមបញ្ចូលឈ្មោះ និងតំណសាធារណៈត្រឹមត្រូវ។','Enter a name and a valid public destination.'],
+ destination_limit:['អាចរក្សាទុកបាន ៥០ តំណ។','Up to 50 saved destinations.'],
+
  helpCenter:['មជ្ឈមណ្ឌលជំនួយ','Help Center'],
  helpCustomer:['ការណែនាំអតិថិជន','Customer guide'],
  helpDeveloper:['ការណែនាំអ្នកអភិវឌ្ឍ','Developer guide'],
