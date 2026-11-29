@@ -254,21 +254,22 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     return result(next);
   }
 
+  const normalizeCompany=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
   function invoice(user, id, company) {
     const row = product(id), quote = starsQuote(id);
     if (!config.stars || row?.status !== 'live' || row.developerId || !quote.amount) return failure('checkout_disabled', 409);
     if (!company) return failure('company_required');
     // Existing paid orders for the same company must be fulfilled before a renewal.
     const candidates = store.all('shop_orders').filter(o => o.method === 'stars' && o.buyer === user &&
-      o.product === id && o.company.toLocaleLowerCase() === company.toLocaleLowerCase());
-    if (candidates.some(o => ['paid', 'refund_pending', 'review'].includes(o.status))) return failure('order_pending', 409);
+      o.product === id && normalizeCompany(o.company) === normalizeCompany(company));
+    if (candidates.some(o => ['paid', 'refund_pending', 'refund_failed', 'review'].includes(o.status))) return failure('order_pending', 409);
     const pending = candidates.find(o => o.status === 'pending' &&
       (o.checkedAt > now() - hold || (o.amount === quote.amount && o.promo === quote.promo && o.created > now() - day)));
     if (pending) return result({ id: pending.id, status: pending.status });
     const activeLegacy = id === 'staffday' && store.all('orders').some(order => {
       const lead = store.get('leads', order.leadId);
       return order.buyer === user && ['pending', 'paid', 'refund_pending', 'payment_review'].includes(order.status) &&
-        lead?.company?.toLocaleLowerCase() === company.toLocaleLowerCase();
+        normalizeCompany(lead?.company) === normalizeCompany(company);
     });
     if (activeLegacy) return failure('order_pending', 409);
     const order = store.save('shop_orders', {
@@ -290,10 +291,11 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const time = now();
     const quote = order && starsQuote(order.product, time);
     const matches = Boolean(config.stars && order &&
-      order.status === 'pending' && String(query.from.id) === order.buyer &&
+      order.method === 'stars' && order.currency === 'XTR' && order.status === 'pending' && String(query.from.id) === order.buyer &&
       query.currency === 'XTR' && query.total_amount === order.amount);
+    const competing=order&&store.all('shop_orders').some(o=>o.id!==order.id&&o.method==='stars'&&o.buyer===order.buyer&&o.product===order.product&&normalizeCompany(o.company)===normalizeCompany(order.company)&&(['paid','review','refund_pending','refund_failed'].includes(o.status)||(o.status==='pending'&&o.checkedAt>time-hold)));
     const same = matches && order.checkId === query.id && order.checkedAt > time - hold;
-    const newCheck = matches && isLive(order.product) && time - order.created < day &&
+    const newCheck = matches && !competing && isLive(order.product) && time - order.created < day &&
       !(order.checkedAt > time - hold) && quote.amount === order.amount && quote.promo === order.promo;
     if (newCheck) store.save('shop_orders', { ...order, checkId: query.id, checkedAt: time, updated: time }, time);
     const ok = Boolean(same || newCheck);
@@ -309,7 +311,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     if (charge && orders.some(o => o.charge === charge)) return;
     const order = orders.find(o => o.payload === payment.invoice_payload);
     if (!order) return;
-    if (order.buyer !== user || order.amount !== payment.total_amount || payment.currency !== 'XTR' ||
+    if (order.method !== 'stars' || order.currency !== 'XTR' || order.buyer !== user || order.amount !== payment.total_amount || payment.currency !== 'XTR' ||
         !charge || order.status !== 'pending' || !order.checkId) {
       send('shop-payment-review:' + (charge || order.id), config.salesChat,
         'ត្រូវពិនិត្យការទូទាត់ Stars · ' + order.id);
@@ -334,6 +336,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const order = store.get('shop_orders', body.id);
     if (!order) return failure('not_found', 404);
     if (body.action === 'shop-fulfill' && order.status === 'paid') {
+      if(order.paymentMode==='sandbox')return failure('sandbox_fulfillment_disabled',409);
       const current = store.save('shop_orders', { ...order, status: 'delivered', deliveredBy: user, activatedAt: now(), updated: now() }, now());
       if (order.buyer) {
         const app = product(order.product);
@@ -542,7 +545,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         (body.filter !== 'pending' || shopOrderNeedsPayment(o, time)));
       return result(own.sort((a, b) => b.created - a.created).slice(0, 100).map(o => ({
         id: o.id, name: o.name, method: o.method, amount: o.amount, status: o.status,
-        company: o.company, created: o.created, activatedAt: o.activatedAt || null,
+        company: o.company, created: o.created, paidAt:o.paidAt||null,paymentMode:o.paymentMode||null, activatedAt: o.activatedAt || null,
         subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) && body.scope !== 'own' ? o.contact : undefined,
       })));
     }
