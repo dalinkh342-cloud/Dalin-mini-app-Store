@@ -21,7 +21,7 @@ function ownerPage(body, data) {
   section('premiumCatalog',[button('add',()=>editProduct(),true),button('mediaLibrary',mediaPage)]);
   section('premiumMarketing',[button('botUpdates',()=>updateCenter(data.products),true)]);
   section('premiumGovernance',[button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()),button('reviewManage',()=>reviewManagement())]);
-  section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true))]);
+  section('premiumFinance',[button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)),button('reportTitle',async()=> (await import('./view-reports.js')).reportPage(true))]);
   body.append(tools,element('h2',t('products'),'shop-section-title'));
   for (const p of data.products) {
     const card = element('article', undefined, 'shop-row shop-record');

@@ -17,6 +17,7 @@ function developerPage(body,data){
     const card=element('div',undefined,'shop-note');card.append(element('strong',String(value)),element('small',t(key)));grid.append(card);
   }
   const actions=element('div',undefined,'shop-actions premium-developer-actions');actions.append(button('add',()=>submissionForm(),true),button('financeTitle',async()=> (await import('./view-finance.js')).financePage(false)));
+  actions.append(button('reportTitle',async()=> (await import('./view-reports.js')).reportPage(false)));
   body.append(grid,actions,element('h2',t('developerApps'),'shop-section-title'));
   for(const r of data.submissions){
     const card=element('article',undefined,'shop-row');card.append(element('h3',r.name),status(r),element('p',r[state.lang],'shop-muted'));

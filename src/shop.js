@@ -1,3 +1,4 @@
+import { monthlyReport } from './shop-reports.js';
 import { createNotifications } from './shop-notifications.js';
 import { createFinance } from './shop-finance.js';
 import { createShopUpdates } from './shop-updates.js';
@@ -436,6 +437,11 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const finance = createFinance({store, product, productsList, developer, owner, now});
   const notifications=createNotifications({store,owner,seller,product,now,unanswered:unansweredThreadIds});
   function api(user, body, profile = {}) {
+    if(body.action==='shop-report'){
+      const admin=body.workspace==='owner';
+      if(admin?!owner(user):body.workspace!=='developer'||developer(user)?.state!=='approved')return failure('forbidden',403);
+      return monthlyReport({store,product,now,user,admin,month:body.month});
+    }
     if(body.action==='shop-notifications')return notifications.read(user,body.workspace);
     if(body.action==='shop-finance')return finance.read(user,false);
     if(body.action==='shop-finance-admin')return finance.read(user,true);
