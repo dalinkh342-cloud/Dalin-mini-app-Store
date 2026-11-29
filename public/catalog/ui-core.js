@@ -5,6 +5,21 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  myApps: ['កម្មវិធីរបស់ខ្ញុំ', 'My Apps'],
+  myAppsDescription: ['តាមដានសិទ្ធិ និងកាលបរិច្ឆេទជាវតាមការបញ្ជាទិញរបស់អ្នក។', 'Track access and subscription dates for your Marketplace purchases.'],
+  myAppsEmpty: ['មិនទាន់មានកម្មវិធីដែលបានទូទាត់', 'No paid apps yet'],
+  myAppsEmptyHelp: ['កម្មវិធីដែលបានទូទាត់នឹងបង្ហាញនៅទីនេះ។', 'Paid Marketplace purchases will appear here.'],
+  subscription_current: ['នៅក្នុងរយៈពេលជាវ', 'Within recorded term'],
+  subscription_expired: ['ផុតរយៈពេលជាវ', 'Recorded term expired'],
+  date_unknown: ['បានបើកសិទ្ធិ · មិនទាន់កំណត់ថ្ងៃផុតកំណត់', 'Access activated · end date not set'],
+  subscriptionEnd: ['ថ្ងៃផុតកំណត់', 'Subscription end date'],
+  subscriptionDateEdit: ['កំណត់ថ្ងៃផុតកំណត់', 'Set end date'],
+  activatedDate: ['ថ្ងៃបើកសិទ្ធិ', 'Activation date'],
+  subscriptionDisclaimer: ['ថ្ងៃផុតកំណត់នេះជាកំណត់ត្រារបស់ហាង។ សិទ្ធិជាក់ស្តែងគ្រប់គ្រងដោយកម្មវិធីនីមួយៗ។', 'Dates are Marketplace records. Actual access is managed by each app.'],
+  subscriptionRenew: ['ទិញបន្ត', 'Renew manually'],
+  subscriptionAppLink: ['បើកតំណកម្មវិធី', 'Open app link'],
+  subscriptionNoLink: ['មិនទាន់មានតំណកម្មវិធី។ សូមទាក់ទងក្រុមលក់។', 'No app link configured. Contact sales.'],
+  subscription_date_invalid: ['សូមបញ្ចូលថ្ងៃផុតកំណត់ត្រឹមត្រូវ។', 'Enter a valid end date after activation.'],
   marketplaceTitle: ['ទីផ្សារកម្មវិធី Dalin', 'Dalin App Marketplace'],
   marketSearch: ['ស្វែងរកកម្មវិធី…', 'Search apps…'],
   marketCategory: ['ប្រភេទកម្មវិធី', 'App category'],
@@ -140,6 +155,7 @@ const dictionary = {
   confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
 };
 const errors = {
+  subscription_date_invalid: dictionary.subscription_date_invalid,
   update_no_audience: dictionary.updateNoAudience,
   update_invalid: ['សូមពិនិត្យផលិតផល តំណ Telegram Channel និងប្រវែងសារ។', 'Check the products, Telegram channel link, and message length.'],
   update_unavailable: ['សេចក្តីព្រាងនេះលែងអាចផ្ញើបាន។ សូមបង្កើតសារថ្មី។', 'This draft can no longer be sent. Compose a new update.'],
@@ -231,7 +247,7 @@ function sheet(title) {
   return body;
 }
 function badge(key) {
-  return element('span', t(key), 'shop-badge' + (['open', 'live', 'paid', 'delivered', 'published'].includes(key) ? ' good' : ''));
+  return element('span', t(key), 'shop-badge' + (['open', 'live', 'paid', 'delivered', 'published', 'subscription_current'].includes(key) ? ' good' : ''));
 }
 function field(key, name, options = {}) {
   const wrap = element('label', t(key));

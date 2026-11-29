@@ -117,3 +117,22 @@ test('marketplace category defaults, validation and persisted owner edits', t =>
   assert.equal(call('1','shop-product-save',{...old, editing:true, name:'Learn App'}).status,200);
   assert.equal(session().find(p => p.id === 'learnapp').category,'education');
 });
+
+test('my apps exposes only own confirmed purchases and owner-recorded dates', t => {
+  const { store, call, now, move } = setup(t);
+  const save = (id, buyer, status) => store.save('shop_orders', {id, buyer, status, product:'fleetday', name:'FleetDay', company:'Acme', method:'stars', amount:500, created:now(), updated:now()}, now());
+  save('DS-1001','3','delivered'); save('DS-1002','3','paid'); save('DS-1003','3','pending'); save('DS-1004','4','delivered'); save('DS-1005','3','refunded');
+  const own = () => call('3','shop-my-apps').body;
+  assert.deepEqual(own().map(x=>x.id).sort(), ['DS-1001','DS-1002']);
+  assert.equal(call('1','shop-my-apps').body.length,0);
+  assert.equal(own().find(x=>x.id==='DS-1001').status,'date_unknown');
+  assert.equal(call('3','shop-subscription-date',{id:'DS-1001',date:'2026-04-30'}).status,403);
+  assert.equal(call('1','shop-subscription-date',{id:'DS-1002',date:'2026-04-30'}).status,409);
+  assert.equal(call('1','shop-subscription-date',{id:'DS-1001',date:'2026-02-31'}).status,400);
+  assert.equal(call('1','shop-subscription-date',{id:'DS-1001',date:'2026-04-30'}).status,200);
+  assert.equal(own().find(x=>x.id==='DS-1001').status,'subscription_current');
+  move(31*86400000);
+  assert.equal(own().find(x=>x.id==='DS-1001').status,'subscription_expired');
+  assert.equal(own().find(x=>x.id==='DS-1001').appUrl,null);
+  assert.equal(own().find(x=>x.id==='DS-1002').status,'paid');
+});
