@@ -169,7 +169,7 @@ export function catalogHandler({ config, bot, telegram }) {
         if (!profile) return json(res, 401, { error: 'telegram_session' });
         const { action, language, requestId } = body;
         if (action === 'shop-open-bot' && bot.shop.isLive(body.product) &&
-            /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId || '')) {
+            typeof requestId === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId)) {
           return json(res, 200, bot.catalogAction({ profile, action: body.product, requestId }));
         }
         if (typeof action === 'string' && action.startsWith('shop-')) {

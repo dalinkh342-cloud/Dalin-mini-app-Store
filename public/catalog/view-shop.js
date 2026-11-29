@@ -135,7 +135,7 @@ function productDetail(p) {
   if(gallery.childElementCount)panel.append(element('h3',t('presentationScreensTitle'),'shop-section-title'),gallery);
   if(p.demoUrl){
     panel.append(element('h3',t('presentationDemoTitle'),'shop-section-title'));
-    if(/\\.mp4$/i.test(new URL(p.demoUrl).pathname)){const video=element('video',undefined,'presentation-video');video.src=p.demoUrl;video.controls=true;video.playsInline=true;video.preload='none';panel.append(video);}
+    if(/\.mp4$/i.test(new URL(p.demoUrl).pathname)){const video=element('video',undefined,'presentation-video');video.src=p.demoUrl;video.controls=true;video.playsInline=true;video.preload='none';panel.append(video);}
     panel.append(button('presentationWatch',()=>{if(tg?.openLink)tg.openLink(p.demoUrl);else location.assign(p.demoUrl);}));
   }
   const links = platformActions(p);

@@ -527,7 +527,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       return result(own.sort((a, b) => b.created - a.created).slice(0, 100).map(o => ({
         id: o.id, name: o.name, method: o.method, amount: o.amount, status: o.status,
         company: o.company, created: o.created, activatedAt: o.activatedAt || null,
-        subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) ? o.contact : undefined,
+        subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) && body.scope !== 'own' ? o.contact : undefined,
       })));
     }
     const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-review-moderate', 'shop-developer-moderate', 'shop-submission-moderate', 'shop-finance-record', 'shop-finance-void', 'shop-payout-resolve', 'shop-update-save', 'shop-update-send', 'shop-update-test'];

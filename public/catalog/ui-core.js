@@ -532,10 +532,10 @@ function field(key, name, options = {}) {
   const wrap = element('label', t(key));
   const input = element(options.tag || 'input');
   input.name = name;
-  input.value = options.value ?? '';
   for (const [prop, value] of Object.entries(options)) {
     if (prop !== 'tag' && prop !== 'value') input[prop] = value;
   }
+  if (input.type !== 'file') input.value = options.value ?? '';
   wrap.append(input);
   return wrap;
 }
