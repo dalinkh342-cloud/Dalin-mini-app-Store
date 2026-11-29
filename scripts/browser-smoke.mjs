@@ -19,6 +19,7 @@ const bot=createBot(store,config);
 handler=catalogHandler({config,bot});
 const now=Date.now();
 for(const id of ['1','2','3'])store.setLanguage(id,'en');
+store.save('shop_products',{id:'uatapp',name:'UAT App',km:'កម្មវិធីសាកល្បង',en:'Synthetic trial app',category:'utilities',status:'live',stars:300,cents:null,imageUrl:'',trialUrl:'',manualTrialDays:14},now);
 store.save('shop_products',{id:'fleetday',name:'FleetDay',km:'កម្មវិធី',en:'Vehicle booking',category:'transport',status:'live',stars:500,cents:null,image:'fleetday.webp',imageUrl:'',trialUrl:'',presentation:{coverUrl:'',screenshots:[],demoUrl:'https://example.com/demo.mp4',featured:false,releases:[]}},now);
 store.save('shop_orders',{id:'DS-9901',buyer:'3',product:'fleetday',name:'FleetDay',company:'Sample company',status:'paid',method:'stars',currency:'XTR',amount:500,created:now,paidAt:now,updated:now},now);
 function sign(id){const p=new URLSearchParams({auth_date:String(Math.floor(Date.now()/1000)),user:JSON.stringify({id,first_name:'Test'})});p.sort();const secret=createHmac('sha256','WebAppData').update(config.token).digest();p.set('hash',createHmac('sha256',secret).update([...p].map(([k,v])=>k+'='+v).join('\n')).digest('hex'));return p.toString();}
@@ -48,6 +49,25 @@ try{
   await page.getByRole('button',{name:'Close',exact:true}).click();
   await page.locator('.premium-bottom-nav button[aria-label="Profile"]').click();
   await page.locator('[data-view="profile"] .profile-stats').waitFor();
+  if(id===3){
+   await page.getByRole('button',{name:'Free trials',exact:true}).click();
+   await page.getByRole('button',{name:'Bot trial requests',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Close',exact:true}).click();
+   await page.locator('.premium-bottom-nav button[aria-label="Orders"]').click();
+   await page.locator('.shop-order-row').first().waitFor();
+   await page.locator('.premium-bottom-nav button[aria-label="My Apps"]').click();
+   await page.locator('.my-apps-grid').waitFor();
+   if(width===320){
+    await page.locator('.premium-bottom-nav button[aria-label="Discover"]').click();
+    await page.locator('.market-search').fill('UAT App');
+    await page.getByRole('button',{name:'View details · UAT App',exact:true}).click();
+    await page.getByRole('button',{name:'Request free trial',exact:true}).click();
+    await page.locator('#shop-dialog input[name=company]').fill('Synthetic UAT company');
+    await page.getByRole('button',{name:'Request free trial',exact:true}).click();
+    await page.locator('#shop-dialog .shop-row').filter({hasText:'Synthetic UAT company'}).waitFor();
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+   }
+  }
   const work=page.locator('.workspace-switch select');
   const values=await work.locator('option').evaluateAll(a=>a.map(x=>x.value));
   assert.ok(values.includes('owner')===(id===1));
@@ -57,6 +77,10 @@ try{
    assert.equal(await page.getByRole('button',{name:'Manage',exact:true}).count(),1);
    await page.locator('.compact-owner-switch button').nth(1).click();
    assert.equal(await page.locator('.store-management-tile').count(),11);
+   await page.getByRole('button',{name:'Free trials',exact:true}).click();
+   await page.locator('#shop-dialog .shop-row').filter({hasText:'Synthetic UAT company'}).getByRole('button',{name:'Record trial activation',exact:true}).click();
+   await page.locator('#shop-dialog .shop-row').filter({hasText:'Trial active (recorded)'}).waitFor();
+   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'System monitoring',exact:true}).click();
    await page.locator('#shop-dialog .monitor-card').first().waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();

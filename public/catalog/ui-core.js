@@ -5,6 +5,12 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ notif_trial_pending:['សំណើសាកល្បងរង់ចាំអនុម័ត','Trial request awaiting approval'],
+ notif_trial_active:['បានកត់បើកសិទ្ធិសាកល្បង','Trial activation recorded'],
+ notif_trial_due:['ការសាកល្បងជិតផុតកំណត់','Trial ending soon'],
+ notif_trial_expired:['ការសាកល្បងផុតកំណត់','Trial expired'],
+ notif_trial_rejected:['សំណើសាកល្បងមិនបានអនុម័ត','Trial request rejected'],
+
  paymentSandbox:['ការទូទាត់សាកល្បង · មិនមែនប្រាក់ពិត','Sandbox payment · not real funds'],paymentLegacy:['បរិស្ថានទូទាត់មិនបានកត់ត្រា','Payment environment not recorded'],paymentPaidAt:['ថ្ងៃទូទាត់','Paid at'],sandbox_fulfillment_disabled:['មិនអាចបើកសិទ្ធិពីប្រាក់សាកល្បងបានទេ។','Sandbox payments cannot activate access.'],paymentCreatedAt:['ថ្ងៃបញ្ជាទិញ','Ordered at'],
 
  trialCenter:['ការសាកល្បង','Free trials'],trialManualDays:['ថ្ងៃសាកល្បងដោយ Owner (0 = បិទ)','Manual trial days (0 = disabled)'],trialManualHint:['សម្រាប់កម្មវិធីដែលមិនមានប្រព័ន្ធ Trial ផ្ទាល់។ Owner ត្រូវបើកសិទ្ធិក្នុងកម្មវិធីពិតជាមុន។','For apps without an existing trial integration. Owner must activate access in the actual app first.'],trialRequest:['ស្នើសាកល្បង','Request free trial'],trialDuration:['ចំនួនថ្ងៃសាកល្បង','Trial days'],trial_pending:['រង់ចាំអនុម័ត','Trial pending'],trial_active:['បានកត់បើកសិទ្ធិ','Trial active (recorded)'],trial_rejected:['មិនអនុម័ត','Trial rejected'],trial_expired:['ផុតកំណត់','Trial expired'],trial_due:['ជិតផុតកំណត់','Trial ending soon'],trialApprove:['កត់ថាបានបើកសិទ្ធិ','Record trial activation'],trialReject:['មិនអនុម័ត','Reject trial'],trialConfirm:['តើបានបើកសិទ្ធិក្នុងកម្មវិធីពិតរួចហើយឬ?','Have you already activated access in the actual app?'],trialDisclaimer:['ការកត់ត្រានេះមិនបើក ឬបិទសិទ្ធិក្នុងកម្មវិធីផ្សេងដោយស្វ័យប្រវត្តិទេ។','This record does not automatically grant or revoke access in other apps.'],trial_invalid:['សូមពិនិត្យលក្ខខណ្ឌសាកល្បង។','Check the trial requirements.'],trial_duplicate:['មានសំណើសាកល្បង ឬការទិញរួចហើយ។','A trial or purchase already exists.'],trialLegacy:['សំណើតាម Bot','Bot trial requests'],trialUpgrade:['ទិញការជាវ','Buy subscription'],
@@ -153,7 +159,7 @@ const dictionary = {
   notif_notificationAll:["អានទាំងអស់","Mark all read"],
   notif_notificationUnread:["មិនទាន់អាន","Unread"],
   notif_notificationOpen:["បើកផ្នែកពាក់ព័ន្ធ","Open related section"],
-  notif_notificationReminder:["បង្ហាញដំណឹងផុតកំណត់ Subscription","Show subscription reminders"],
+  notif_notificationReminder:["បង្ហាញដំណឹងផុតកំណត់ Trial និង Subscription","Show trial and subscription reminders"],
   notif_notificationLimit:["បង្ហាញអតិបរមា ១០០ ដំណឹងបច្ចុប្បន្ន","Showing up to 100 current alerts"],
   notif_notification_invalid:["ដំណឹងបានផ្លាស់ប្តូរ។ សូម Refresh។","Alerts changed. Refresh and try again."],
   notif_order_paid:["បានទូទាត់ប្រាក់ · រង់ចាំបើកសិទ្ធិ","Payment received · awaiting activation"],

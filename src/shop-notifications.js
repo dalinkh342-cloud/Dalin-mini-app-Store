@@ -26,7 +26,7 @@ export function createNotifications({store,owner,seller,product,now,unanswered})
   }
   if(scope==='owner'){
    for(const r of store.all('shop_trials').filter(r=>r.status==='pending'))add('trial_pending',r,'owner',r.created,r.status,undefined,2);
-   for(const r of store.all('shop_orders').filter(r=>['paid','review','refund_failed'].includes(r.status)))add('owner_'+r.status,r,'orders',r.updated||r.created,r.status,undefined,2);
+   for(const r of store.all('shop_orders').filter(r=>r.paymentMode!=='sandbox'&&['paid','review','refund_failed'].includes(r.status)))add('owner_'+r.status,r,'orders',r.updated||r.created,r.status,undefined,2);
    for(const r of store.all('shop_reviews').filter(r=>r.state==='pending'))add('review_pending',r,'owner',r.updated,r.revision,product(r.product)?.name||'',1);
    for(const r of store.all('shop_developers').filter(r=>r.state==='pending'))add('developer_pending',r,'owner',r.updated,r.revision,undefined,1);
    for(const r of store.all('shop_submissions').filter(r=>r.state==='pending'))add('submission_pending',r,'owner',r.updated,r.revision,undefined,1);
@@ -48,7 +48,7 @@ export function createNotifications({store,owner,seller,product,now,unanswered})
  function read(user,scope){
   if(!allowed(user,scope))return fail('forbidden',403);
   const prefs=store.get('shop_notification_state',user+':'+scope)||{};
-  const all=collect(user,scope).filter(r=>prefs.reminders!==false||!r.kind.startsWith('subscription_'));
+  const all=collect(user,scope).filter(r=>prefs.reminders!==false||(!r.kind.startsWith('subscription_')&&!['trial_due','trial_expired'].includes(r.kind)));
   const seen=new Set(prefs.seen||[]);
   const items=all.slice(0,LIMIT).map(r=>({...r,read:seen.has(r.id)}));
   return ok({items,unread:items.filter(r=>!r.read).length,truncated:all.length>LIMIT,reminders:prefs.reminders!==false});

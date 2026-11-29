@@ -24,6 +24,6 @@ export async function notificationPage(){
   const actions=element('div',undefined,'shop-actions');
   const mark=()=>api('shop-notification-read',{workspace,ids:[r.id]},true);
   if(!r.read)actions.append(button('notif_notificationRead',async()=>{await mark();await notificationPage();}));
-  actions.append(button('notif_notificationOpen',async()=>{if(!r.read)await mark();dialog.close();await navigate(r.route);},true));card.append(actions);panel.append(card);
+  actions.append(button('notif_notificationOpen',async()=>{if(!r.read)await mark();dialog.close();await navigate(r.route);if(r.kind.startsWith('trial_')){if(workspace==='owner')await (await import('./view-owner.js')).trialAdmin();else if(workspace==='customer')await (await import('./view-orders.js')).trialCenter();}},true));card.append(actions);panel.append(card);
  }
 }
