@@ -201,4 +201,4 @@ function promoPreview(p) {
     }, true));
   }
 }
-export { ownerPage };
+export { ownerPage, trialAdmin };

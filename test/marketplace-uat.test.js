@@ -71,3 +71,19 @@ test('UAT sales support inbox, reply, privacy and close',t=>{
  ok('2','shop-close-thread',{id:thread.id,scope:'staff'});
  assert.equal(call('3','shop-message',{id:thread.id,text:'Closed thread'}).status,409);
 });
+
+test('UAT trial notifications, reminder preference and sandbox isolation',t=>{
+ const {store,ok,advance}=setup(t);
+ ok('1','shop-product-save',{id:'uatapp',name:'UAT App',km:'កម្មវិធី',en:'Synthetic app',status:'live',imageUrl:'',trialUrl:'',stars:300,cents:null,manualTrialDays:3});
+ const req=ok('3','shop-trial-request',{product:'uatapp',company:'Synthetic company'});
+ assert.ok(ok('1','shop-notifications',{workspace:'owner'}).items.some(r=>r.kind==='trial_pending'));
+ ok('1','shop-trial-resolve',{id:req.id,status:'active',confirmed:true});
+ assert.ok(ok('3','shop-notifications',{workspace:'customer'}).items.some(r=>r.kind==='trial_active'));
+ advance(2*86400000);
+ assert.ok(ok('3','shop-notifications',{workspace:'customer'}).items.some(r=>r.kind==='trial_due'));
+ ok('3','shop-notification-settings',{workspace:'customer',reminders:false});
+ assert.ok(!ok('3','shop-notifications',{workspace:'customer'}).items.some(r=>r.kind==='trial_due'));
+ assert.ok(!ok('4','shop-notifications',{workspace:'customer'}).items.some(r=>r.kind.startsWith('trial_')));
+ store.save('shop_orders',{id:'DS-7777',name:'Sandbox app',status:'paid',paymentMode:'sandbox'},1);
+ assert.ok(!ok('1','shop-notifications',{workspace:'owner'}).items.some(r=>r.name==='Sandbox app'));
+});
