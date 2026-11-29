@@ -392,3 +392,16 @@ body,.app-bar{background:var(--shop-bg);color:var(--shop-text)}.app-bar{border-c
     max-height: 92dvh;
   }
 }
+
+/* Marketplace discovery: separate search, category and app actions. */
+.market-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:16px 0 4px}
+.shop-surface .market-search{background:var(--shop-card);min-height:48px}
+.shop-surface .market-filter{margin:0;font-size:13px;color:var(--shop-hint)}
+.market-filter select{background:var(--shop-card)}
+.market-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.market-count{color:var(--shop-hint);font-weight:700;font-size:14px}
+.shop-product-copy .market-category,.market-category{font-size:12px;font-weight:700;color:var(--shop-accent);margin:0 0 4px}
+.market-card-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding-top:8px;border-top:1px solid var(--shop-line)}
+.market-card-actions button{font-size:13px;white-space:normal}
+.market-grid + .shop-muted{margin-top:12px;font-size:12px}
+@media(min-width:640px){.market-controls{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:end}}

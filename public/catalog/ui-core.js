@@ -3,7 +3,17 @@ const root = document.querySelector('#shop-root');
 const dialog = document.querySelector('#shop-dialog');
 const language = document.querySelector('#language');
 const status = document.querySelector('#status');
+const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  marketplaceTitle: ['ទីផ្សារកម្មវិធី Dalin', 'Dalin App Marketplace'],
+  marketSearch: ['ស្វែងរកកម្មវិធី…', 'Search apps…'],
+  marketCategory: ['ប្រភេទកម្មវិធី', 'App category'],
+  marketAll: ['ទាំងអស់', 'All apps'],
+  marketNoResults: ['រកមិនឃើញកម្មវិធី។ សូមប្តូរពាក្យស្វែងរក ឬប្រភេទ។', 'No matching apps. Try another search or category.'],
+  marketOpen: ['បើក', 'Open'],
+  marketOpenBot: ['បើកក្នុង Bot', 'Open in bot'],
+  marketOpenHint: ['បើកព័ត៌មានកម្មវិធី និងសំណើសាកល្បងក្នុង Telegram Bot។', 'Open app information and trial requests in the Telegram bot.'],
+  marketDiscover: ['ស្វែងរកកម្មវិធីសម្រាប់ការងារ និងអាជីវកម្មរបស់អ្នក។', 'Discover apps for your work and business.'],
   shopDescription: ['ស្វែងរកកម្មវិធីសម្រាប់វត្តមាន ស្តុក វិក្កយបត្រ និងការកក់។', 'Find apps for attendance, inventory, invoicing and bookings.'],
   catalogTitle: ['បញ្ជីកម្មវិធី', 'App catalog'],
   messagesDescription: ['តាមដានសារ និងឆ្លើយតបក្នុងការសន្ទនារបស់អ្នក។', 'Follow your conversations and reply in one place.'],
@@ -87,7 +97,7 @@ const dictionary = {
   updateNoAudience: ['មិនទាន់មានអ្នកជ្រើសទទួលដំណឹងសម្រាប់ផលិតផលនេះទេ។', 'This product has no subscribers yet.'],
   updateChanged: ['ចំនួនអ្នកទទួលបានផ្លាស់ប្តូរ។ សូមបើកប្រវត្តិដំណឹង រួចមើលសារម្តងទៀត។', 'The recipient count changed. Reopen the draft from Update history.'],
   allRecords: ['មើលទាំងអស់', 'View all'],
-  shop: ['ហាង', 'Shop'], owner: ['ម្ចាស់ហាង', 'Owner'], messages: ['សារ', 'Messages'],
+  shop: ['ស្វែងរក', 'Discover'], owner: ['ម្ចាស់ហាង', 'Owner'], messages: ['សារ', 'Messages'],
   orders: ['ការបញ្ជាទិញ', 'Orders'], title: ['កម្មវិធីរបស់យើង', 'Our Mini Apps'],
   intro: ['ជ្រើសកម្មវិធីសម្រាប់អាជីវកម្មរបស់អ្នក។', 'Choose an app for your business.'],
   contact: ['ជជែកជាមួយអ្នកលក់', 'Chat with sales'], details: ['មើលលម្អិត', 'View details'],
@@ -257,5 +267,5 @@ const dateFormat = time => new Intl.DateTimeFormat(state.lang, {
   timeZone: 'Asia/Phnom_Penh', dateStyle: 'medium', timeStyle: 'short',
 }).format(time);
 bindDialog(dialog);
-export { state, tg, root, dialog, language, t, msg, api, element, button, sheet, badge, field, formButton, show,
+export { marketCategories, state, tg, root, dialog, language, t, msg, api, element, button, sheet, badge, field, formButton, show,
   pageHeading, emptyState, dateFormat, installNavigation, navigate, confirmAction };

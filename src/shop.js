@@ -9,6 +9,9 @@ const orderPattern = /^DS-\d{4,12}$/;
 const imageNames = new Set(['staffday.webp', 'inventra.webp', 'luyvio.webp', 'fleetday.webp']);
 const day = 86_400_000;
 const hold = 10 * 60_000;
+const categoryIds = new Set(["business","hr","finance","inventory","productivity","shopping","ai","education","transport","creator","games","utilities","other"]);
+const defaultCategories = {"staffday":"hr","hrday":"hr","inventra":"inventory","stockday":"inventory","luyvio":"finance","invoiceday":"finance","ledgerday":"finance","fleetday":"transport"};
+const categoryFor = row => categoryIds.has(row?.category) ? row.category : (Object.hasOwn(defaultCategories, row?.id) ? defaultCategories[row.id] : 'other');
 const statuses = new Set(['draft', 'live', 'hidden']);
 const compact = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const number = (value, max) => Number.isInteger(value) && value > 0 && value <= max ? value : null;
@@ -58,7 +61,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
-    id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl,
+    id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl, category: categoryFor(row),
     stars: config.stars ? starsQuote(row.id).amount : null,
     regularStars: config.stars ? row.stars : null,
     promotionEnds: config.stars ? starsQuote(row.id).expires : null,
@@ -69,6 +72,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const km = compact(body.km, 240), en = compact(body.en, 240);
     const old = product(id), trialUrl = https(compact(body.trialUrl, 701));
     const imageUrl = https(compact(body.imageUrl, 701));
+    const category = body.category === undefined ? categoryFor(old || { id }) : body.category;
+    if (!categoryIds.has(category)) return failure('product_invalid');
     const stars = body.stars === null ? null : number(body.stars, 10000);
     const cents = body.cents === null ? null : number(body.cents, 1_000_000);
     if (!keyPattern.test(id) || !name || !km || !en || !statuses.has(body.status) ||
@@ -89,7 +94,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       for (const p of promos().filter(p => p.product === id && p.expires > now() && ['queued', 'published'].includes(p.state))) endPromo(p.id);
     }
     const row = store.save('shop_products', {
-      id, name, km, en, trialUrl, imageUrl, stars, cents, status: body.status,
+      id, name, km, en, trialUrl, imageUrl, stars, cents, category, status: body.status,
       image: imageNames.has(old?.image) ? old.image : '', updated: now(), updatedBy: user,
       revision: (old?.revision || 0) + 1,
     }, now());
@@ -316,7 +321,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     if (body.action === 'shop-admin') {
       if (!owner(user)) return failure('forbidden', 403);
-      return result({ products: productsList(), promotions: promos().slice(-50).reverse().map(p => ({
+      return result({ products: productsList().map(p => ({ ...p, category: categoryFor(p) })), promotions: promos().slice(-50).reverse().map(p => ({
         ...p, preview: promoText(p),
       })), channel: config.promotionsChat || '', stars: !!config.stars });
     }
