@@ -269,7 +269,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const order = store.get('shop_orders', body.id);
     if (!order) return failure('not_found', 404);
     if (body.action === 'shop-fulfill' && order.status === 'paid') {
-      const current = store.save('shop_orders', { ...order, status: 'delivered', deliveredBy: user, updated: now() }, now());
+      const current = store.save('shop_orders', { ...order, status: 'delivered', deliveredBy: user, activatedAt: now(), updated: now() }, now());
       if (order.buyer) {
         const app = product(order.product);
         const keyboard = app?.trialUrl ? markup(urlButton(tr(order.buyer, 'បើកកម្មវិធី', 'Open app'), app.trialUrl)) : undefined;
@@ -277,6 +277,12 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
           tr(order.buyer, 'បានបើកសិទ្ធិ · ', 'Access activated · ') + order.name + ' · ' + order.id, keyboard);
       }
       return result(current);
+    }
+    if (body.action === 'shop-subscription-date' && order.status === 'delivered') {
+      const end = localDateEnd(body.date);
+      if (!end || end < Date.UTC(2000, 0, 1) || end > now() + 3660 * day) return failure('subscription_date_invalid');
+      if (Number.isFinite(order.activatedAt) && end < order.activatedAt) return failure('subscription_date_invalid');
+      return result(store.save('shop_orders', { ...order, subscriptionEnds: end, subscriptionUpdatedBy: user, updated: now() }, now()));
     }
     if (body.action === 'shop-refund' && order.method === 'stars' && order.charge &&
         ['paid', 'delivered', 'review', 'refund_failed'].includes(order.status)) {
@@ -336,6 +342,21 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       if (!current) return failure('not_found', 404);
       return result({ thread: current, messages: store.all('shop_messages').filter(m => m.thread === current.id).slice(-100) });
     }
+    if (body.action === 'shop-my-apps') {
+      const time = now();
+      const own = store.all('shop_orders').filter(o => o.buyer === user &&
+        ['paid', 'delivered', 'refund_pending', 'refund_failed', 'review'].includes(o.status));
+      return result(own.sort((a, b) => b.created - a.created).map(o => {
+        const app = product(o.product);
+        const ends = Number.isFinite(o.subscriptionEnds) ? o.subscriptionEnds : null;
+        const status = o.status === 'delivered' ? (ends === null ? 'date_unknown' : ends < time ? 'subscription_expired' : 'subscription_current') : o.status;
+        const link = o.status === 'delivered' && status !== 'subscription_expired' ? https(app?.trialUrl || '') : '';
+        return { id: o.id, product: o.product, name: o.name, company: o.company, status,
+          subscriptionEnds: ends, activatedAt: o.activatedAt || null,
+          app: app?.status === 'live' ? publicItem(app) : null,
+          appUrl: link || null };
+      }));
+    }
     if (body.action === 'shop-orders') {
       const time = now();
       const own = store.all('shop_orders').filter(o => (owner(user) || o.buyer === user) &&
@@ -343,10 +364,11 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         (body.filter !== 'pending' || shopOrderNeedsPayment(o, time)));
       return result(own.sort((a, b) => b.created - a.created).slice(0, 100).map(o => ({
         id: o.id, name: o.name, method: o.method, amount: o.amount, status: o.status,
-        company: o.company, created: o.created, contact: owner(user) ? o.contact : undefined,
+        company: o.company, created: o.created, activatedAt: o.activatedAt || null,
+        subscriptionEnds: o.subscriptionEnds || null, contact: owner(user) ? o.contact : undefined,
       })));
     }
-    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
+    const privileged = ['shop-product-save', 'shop-promo-save', 'shop-promo-publish', 'shop-promo-end', 'shop-fulfill', 'shop-refund', 'shop-subscription-date', 'shop-update-save', 'shop-update-send', 'shop-update-test'];
     if (privileged.includes(body.action) && !owner(user)) return failure('forbidden', 403);
     return store.transaction(() => {
       const requestId = body.requestId;
@@ -385,6 +407,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
         }
         case 'shop-buy': response = invoice(user, body.product, compact(body.company, 80)); break;
         case 'shop-fulfill':
+        case 'shop-subscription-date':
         case 'shop-refund': response = orderAction(user, body); break;
         default: return failure('action_invalid');
       }

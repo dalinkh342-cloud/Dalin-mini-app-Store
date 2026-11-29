@@ -86,10 +86,10 @@ function productDetail(p) {
   }));
   panel.append(controls);
 }
-function invoiceForm(p) {
+function invoiceForm(p, company = '') {
   const panel = sheet('buy'), form = element('form');
   panel.append(element('h3', p.name), element('p', p.stars + ' ' + t('stars'), 'shop-money'));
-  form.append(field('company', 'company', { required: true, maxLength: 80 }));
+  form.append(field('company', 'company', { required: true, maxLength: 80, value: company }));
   formButton(form, 'sendInvoice', async data => {
     const order = await api('shop-buy', { ...data, product: p.id }, true);
     dialog.close();
@@ -106,4 +106,4 @@ function invoiceForm(p) {
   });
   panel.append(form);
 }
-export { shopPage, productDetail };
+export { shopPage, productDetail, invoiceForm };

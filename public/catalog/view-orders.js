@@ -1,4 +1,4 @@
-import { state, t, api, element, button, badge, navigate, confirmAction, pageHeading, emptyState } from './ui-core.js';
+import { state, tg, t, api, element, button, badge, navigate, confirmAction, pageHeading, emptyState, dateFormat, sheet, field, formButton, dialog, show } from './ui-core.js';
 function ordersPage(body, rows) {
   body.append(pageHeading('orders', 'ordersDescription', button('refresh', () => navigate('orders', state.currentFilter))));
   if (state.currentFilter) body.append(button('allRecords', () => navigate('orders')));
@@ -14,6 +14,7 @@ function ordersPage(body, rows) {
     const summary = element('div', undefined, 'shop-order-summary');
     summary.append(element('small', row.id, 'shop-record-ref'), element('strong', amount, 'shop-money'));
     card.append(heading, element('p', row.company, 'shop-muted'), summary);
+    if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
     if (row.contact) card.append(element('p', row.contact, 'shop-muted'));
     if (state.session.owner) {
       const options = element('div', undefined, 'shop-actions');
@@ -22,6 +23,7 @@ function ordersPage(body, rows) {
         await api(verb, { id: row.id }, true);
         await navigate('orders');
       }, primary);
+      if (row.status === 'delivered') options.append(button('subscriptionDateEdit', () => subscriptionDateForm(row)));
       if (row.status === 'paid') options.append(action('fulfill', 'confirmFulfill', 'shop-fulfill', true));
       if (row.method === 'stars' && ['paid', 'review', 'delivered', 'refund_failed'].includes(row.status)) {
         options.append(action('refund', 'confirmRefund', 'shop-refund'));
@@ -31,4 +33,48 @@ function ordersPage(body, rows) {
     body.append(card);
   }
 }
-export { ordersPage };
+function subscriptionDateForm(row) {
+  const panel = sheet('subscriptionDateEdit'), form = element('form');
+  panel.append(element('h3', row.name), element('p', row.company, 'shop-muted'));
+  const value = row.subscriptionEnds ? new Date(row.subscriptionEnds + 7 * 3600000).toISOString().slice(0, 10) : '';
+  form.append(field('subscriptionEnd', 'date', { type: 'date', required: true, value }));
+  formButton(form, 'save', async data => {
+    await api('shop-subscription-date', { id: row.id, date: data.date }, true);
+    dialog.close(); await navigate('orders', state.currentFilter); show('saved');
+  });
+  panel.append(form, element('p', t('subscriptionDisclaimer'), 'shop-muted'));
+}
+function openAppLink(url) {
+  const target = new URL(url);
+  if (target.protocol !== 'https:') return;
+  if (target.hostname === 't.me' && tg?.openTelegramLink) tg.openTelegramLink(target.href);
+  else if (tg?.openLink) tg.openLink(target.href);
+  else location.assign(target.href);
+}
+function myAppsPage(body, rows) {
+  body.append(pageHeading('myApps', 'myAppsDescription', button('refresh', () => navigate('myApps'))));
+  if (!rows.length) {
+    body.append(emptyState('myAppsEmpty', 'myAppsEmptyHelp', button('browseApps', () => navigate('shop'), true)));
+    return;
+  }
+  body.append(element('p', t('subscriptionDisclaimer'), 'shop-note'));
+  const grid = element('div', undefined, 'shop-grid my-apps-grid');
+  for (const row of rows) {
+    const card = element('article', undefined, 'shop-row shop-record');
+    const heading = element('div', undefined, 'shop-row-heading');
+    heading.append(element('h3', row.name), badge(row.status));
+    card.append(heading, element('p', row.company, 'shop-muted'), element('small', row.id, 'shop-record-ref'));
+    if (row.activatedAt) card.append(element('p', t('activatedDate') + ': ' + dateFormat(row.activatedAt), 'shop-muted'));
+    if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
+    const options = element('div', undefined, 'shop-actions');
+    if (row.appUrl) options.append(button('subscriptionAppLink', () => openAppLink(row.appUrl), true));
+    else if (['date_unknown','subscription_current'].includes(row.status)) card.append(element('p', t('subscriptionNoLink'), 'shop-muted'));
+    if (row.app?.stars && ['date_unknown', 'subscription_current', 'subscription_expired'].includes(row.status)) {
+      options.append(button('subscriptionRenew', async () => (await import('./view-shop.js')).invoiceForm(row.app, row.company)));
+    }
+    options.append(button('orders', () => navigate('orders')), button('contact', async () => (await import('./view-chat.js')).startChat(row.app || undefined)));
+    card.append(options); grid.append(card);
+  }
+  body.append(grid);
+}
+export { ordersPage, myAppsPage };
