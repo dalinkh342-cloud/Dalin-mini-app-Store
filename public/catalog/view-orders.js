@@ -90,6 +90,7 @@ function profilePage(body,data){
   }
   const actions=element('div',undefined,'shop-actions');
   actions.append(button('myApps',()=>navigate('myApps'),true),button('orders',()=>navigate('orders')),button('messages',()=>navigate('messages')));
+  actions.append(button('helpCenter',async()=> (await import('./view-help.js')).helpPage()));
   card.append(stats,actions);body.append(card);
 }
 export { ordersPage, myAppsPage, profilePage };
