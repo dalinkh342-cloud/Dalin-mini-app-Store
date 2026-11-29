@@ -1,0 +1,2 @@
+# V3.8 UAT rehearsal
+Automated synthetic workflows: customer purchase, simulated Stars checkout and refund event, manual activation, recorded subscription expiry, review moderation; developer registration, listing approval, manual settlement and payout; sales support and privacy. No network payment or Telegram delivery. Human acceptance remains required on real devices. Third-party checkout remains disabled. External entitlement provisioning/revocation, provider sandbox, production backup and restoration remain release gates.
