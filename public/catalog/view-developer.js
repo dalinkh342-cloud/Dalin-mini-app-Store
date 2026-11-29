@@ -12,7 +12,7 @@ function developerPage(body,data){
     formButton(form,'developerRegister',async values=>{await api('shop-developer-register',{name:values.name,accepted:check.checked},true);await navigate('developer');});body.append(form);
   }
   if(p?.state!=='approved')return;
-  body.append(button('add',()=>submissionForm(),true),element('h2',t('developerApps')));
+  body.append(button('financeTitle',async()=> (await import('./view-finance.js')).financePage(false)),button('add',()=>submissionForm(),true),element('h2',t('developerApps')));
   for(const r of data.submissions){
     const card=element('article',undefined,'shop-row');card.append(element('h3',r.name),status(r),element('p',r[state.lang],'shop-muted'));
     if(r.listingStatus)card.append(badge(r.listingStatus));

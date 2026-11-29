@@ -13,7 +13,7 @@ function ownerPage(body, data) {
   });
   const actions = element('div', undefined, 'shop-actions shop-owner-actions');
   actions.append(button('botUpdates', () => updateCenter(data.products), true),
-    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()), button('refresh', () => navigate('owner')));
+    button('add', () => editProduct()), button('reviewManage', () => reviewManagement()), button('developerManage',async()=> (await import('./view-developer.js')).developerAdmin()), button('financeTitle',async()=> (await import('./view-finance.js')).financePage(true)), button('refresh', () => navigate('owner')));
   body.append(element('h2', t('quickActions'), 'shop-section-title'), actions, dashboard,
     element('h2', t('products'), 'shop-section-title'));
   for (const p of data.products) {
