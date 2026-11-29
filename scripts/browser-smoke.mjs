@@ -50,9 +50,6 @@ try{
   await page.locator('.premium-bottom-nav button[aria-label="Profile"]').click();
   await page.locator('[data-view="profile"] .profile-stats').waitFor();
   if(id===3){
-   await page.getByRole('button',{name:'Launch readiness',exact:true}).click();
-   assert.equal(await page.locator('#shop-dialog .launch-check').count(),8);
-   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Free trials',exact:true}).click();
    await page.getByRole('button',{name:'Bot trial requests',exact:true}).waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -80,6 +77,10 @@ try{
    assert.equal(await page.getByRole('button',{name:'Manage',exact:true}).count(),1);
    await page.locator('.compact-owner-switch button').nth(1).click();
    assert.equal(await page.locator('.store-management-tile').count(),12);
+   await page.getByRole('button',{name:'Launch readiness',exact:true}).click();
+   await page.locator('#shop-dialog .launch-check').first().waitFor();
+   assert.equal(await page.locator('#shop-dialog .launch-check').count(),8);
+   await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Free trials',exact:true}).click();
    await page.locator('#shop-dialog .shop-row').filter({hasText:'Synthetic UAT company'}).getByRole('button',{name:'Record trial activation',exact:true}).click();
    await page.locator('#shop-dialog .shop-row').filter({hasText:'Trial active (recorded)'}).waitFor();
