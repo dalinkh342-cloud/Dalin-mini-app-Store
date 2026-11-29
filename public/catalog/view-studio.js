@@ -141,9 +141,10 @@ async function updateForm(products) {
   const fileInput = upload.querySelector('input');
   const videoUrl = field('studioVideoURL', 'videoUrl', { type: 'url', maxLength: 700, placeholder: 'https://…/demo.mp4' });
   const urlInput = videoUrl.querySelector('input');
-  urlInput.addEventListener('change',()=>{if(urlInput.value)fileInput.value='';});
+
   const addVideo=button('studioAddVideo',()=>fileInput.click());addVideo.className='studio-upload-tile';addVideo.replaceChildren(navIcon('video'),element('strong',t('studioAddVideo')),element('small',t('studioAddMediaHint')));
   const filename=element('p',undefined,'shop-muted');filename.setAttribute('role','status');
+  urlInput.addEventListener('change',()=>{if(urlInput.value){fileInput.value='';filename.textContent='';}});
   fileInput.addEventListener('change',()=>{filename.textContent=fileInput.files[0]?.name||'';if(fileInput.files.length)urlInput.value='';});
   upload.classList.add('studio-file-control');
   const videoOptions=element('details',undefined,'studio-extra');videoOptions.append(element('summary',t('studioMediaOptions')),videoUrl,mediaPicker(urlInput,'video'),element('small',t('studioVideoNote'),'shop-muted'));
@@ -195,7 +196,7 @@ async function updateForm(products) {
     cta.querySelector('input').disabled = cta.hidden;
     videoFields.hidden = !isVideo;
     fileInput.disabled = !isVideo;
-    urlInput.disabled = !isVideo || Boolean(fileInput.files.length);
+    urlInput.disabled = !isVideo;
     labelText.textContent = t('studioStepCaption');
     input.required = !isVideo;
     input.maxLength = media === 'text' ? 2400 : 950;
