@@ -407,21 +407,11 @@ test('an uncertain StaffDay response is retried with the same approval ID', asyn
   assert.equal(staffday.receipts.size,1);
 });
 
-test('FleetDay: deep link shows the product, free trial opens FleetDay and tells the sales group once', async t => {
-  const e = setup(t, { fleetdayUrl: 'https://t.me/FleetDayDalinBot', fleetdayTrialDays: 14 });
-  e.message(guest, '/start fleetday_fb');
-  e.click(guest, 'fd-trial');
-  e.click(guest, 'fd-trial');
-  await e.drain();
-  const card = e.sent.find(row => row.text?.startsWith('FleetDay'));
-  assert.match(card.text, /សាកល្បងឥតគិតថ្លៃ 14 ថ្ងៃ/);
-  assert.equal(card.reply_markup.inline_keyboard[0][0].callback_data, 'fd-trial');
-  const opens = e.sent.filter(row => row.chat_id === String(guest) && row.reply_markup?.inline_keyboard[0][0].url);
-  assert.equal(opens.length, 2);
-  assert.equal(opens[0].reply_markup.inline_keyboard[0][0].url, 'https://t.me/FleetDayDalinBot');
-  const salesNotes = e.sent.filter(row => row.chat_id === String(group.id) && /FleetDay/.test(row.text));
-  assert.equal(salesNotes.length, 1);
-  assert.match(salesNotes[0].text, /ប្រភព: fb/);
+test('FleetDay: unconfigured approval does not offer direct self-signup',async t=>{
+ const e=setup(t,{fleetdayUrl:'https://t.me/FleetDayDalinBot',fleetdayTrialDays:14});
+ e.message(guest,'/start fleetday_fb');e.click(guest,'fd-trial');await e.drain();
+ assert.equal(e.store.all('leads').length,0);
+ assert.ok(!e.sent.some(row=>row.reply_markup?.inline_keyboard?.flat().some(b=>b.url==='https://t.me/FleetDayDalinBot')));
 });
 
 test('FleetDay: questions become sales tickets tagged with the product', async t => {
