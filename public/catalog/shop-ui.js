@@ -2,6 +2,7 @@ import { state, tg, root, language, t, api, element, button, show, installNaviga
 import { haptic, syncTheme } from './telegram-ui.js';
 import { shopPage, productDetail } from './view-shop.js';
 
+import { workspaceRoutes, workspaceFor, availableWorkspaces } from './workspace-nav.js';
 let current = 'shop', screenVersion = 0;
 const routes = {
   developer: {load:()=>import('./view-developer.js'),view:'developerPage',action:'shop-developer'},
@@ -14,36 +15,35 @@ const routes = {
 root.classList.add('shop-surface');
 
 async function render(next = current, filter, refreshShop = true) {
+  state.workspace = workspaceFor(next,state.workspace,state.session);
+  if (!workspaceRoutes[state.workspace].includes(next)) next=workspaceRoutes[state.workspace][0];
   state.currentFilter = filter;
   current = next;
   const version = ++screenVersion;
   const tabs = element('nav', undefined, 'shop-tabs');
   tabs.setAttribute('aria-label', t('mainNavigation'));
-  for (const key of ['shop', 'myApps', 'messages', 'orders', 'profile', 'developer', ...(state.session.owner ? ['owner'] : [])]) {
+  const switcher=element('label',t('workspace'),'workspace-switch');
+  const select=element('select');
+  for(const key of availableWorkspaces(state.session)){
+    const option=element('option',t('workspace'+key[0].toUpperCase()+key.slice(1)));option.value=key;select.append(option);
+  }
+  select.value=state.workspace;switcher.append(select);
+  select.onchange=()=>{state.workspace=select.value;render(workspaceRoutes[state.workspace][0]).catch(e=>show(e.message));};
+  for (const key of workspaceRoutes[state.workspace]) {
     const item = button(key, () => { haptic(); return render(key); });
     item.setAttribute('aria-pressed', String(next === key));
     tabs.append(item);
   }
   const body = element('div', undefined, 'shop-flow');
   body.dataset.view = next;
-  root.replaceChildren(tabs, body);
+  root.replaceChildren(switcher,tabs, body);
   const active = tabs.querySelector('[aria-pressed="true"]');
   if (active && active.getBoundingClientRect().right > tabs.getBoundingClientRect().right) {
     tabs.scrollLeft = tabs.scrollWidth - tabs.clientWidth;
   }
   show('');
-  if (next === 'shop' && Array.isArray(state.session.products)) {
+  if (next === 'shop' && Array.isArray(state.session.products) && !refreshShop) {
     shopPage(body);
-    if (!refreshShop) return;
-    try {
-      const latest = await api('shop-session');
-      if (version !== screenVersion) return;
-      state.session = latest;
-      body.replaceChildren();
-      shopPage(body);
-    } catch (error) {
-      if (version === screenVersion) show(error.message);
-    }
     return;
   }
   const loading = element('p', t('loading'), 'shop-note');

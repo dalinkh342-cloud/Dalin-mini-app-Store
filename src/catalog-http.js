@@ -19,6 +19,7 @@ const files = {
   'view-orders.js': ['view-orders.js', 'text/javascript; charset=utf-8'],
   'view-owner.js': ['view-owner.js', 'text/javascript; charset=utf-8'],
   'view-studio.js': ['view-studio.js', 'text/javascript; charset=utf-8'],
+  'workspace-nav.js': ['workspace-nav.js', 'text/javascript; charset=utf-8'],
   'shop-ui.js': ['shop-ui.js', 'text/javascript; charset=utf-8'],
   'shop-ui.css': ['shop-ui.css', 'text/css; charset=utf-8'],
   'staffday.webp': ['staffday.webp', 'image/webp'],
@@ -139,7 +140,7 @@ export function catalogHandler({ config, bot, telegram }) {
           return json(res, 415, { error: 'content_type' });
         }
         const body = await readBody(req);
-        if (!body || typeof body !== 'object') return json(res, 400, { error: 'invalid_request' });
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error: 'invalid_request' });
         const profile = telegramProfile(body.initData, config.token);
         if (!profile) return json(res, 401, { error: 'telegram_session' });
         const { action, language, requestId } = body;

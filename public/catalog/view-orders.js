@@ -1,6 +1,6 @@
 import { state, tg, t, api, element, button, badge, navigate, confirmAction, pageHeading, emptyState, dateFormat, sheet, field, formButton, dialog, show } from './ui-core.js';
 function ordersPage(body, rows) {
-  body.append(pageHeading('orders', 'ordersDescription', button('refresh', () => navigate('orders', state.currentFilter))));
+  body.append(pageHeading(state.workspace==='owner'?'workspaceAllOrders':'workspacePersonalOrders', 'ordersDescription', button('refresh', () => navigate('orders', state.currentFilter))));
   if (state.currentFilter) body.append(button('allRecords', () => navigate('orders')));
   if (!rows.length) {
     body.append(emptyState('noOrdersTitle', 'noOrdersHelp', button('browseApps', () => navigate('shop'), true)));
@@ -16,7 +16,7 @@ function ordersPage(body, rows) {
     card.append(heading, element('p', row.company, 'shop-muted'), summary);
     if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
     if (row.contact) card.append(element('p', row.contact, 'shop-muted'));
-    if (state.session.owner) {
+    if (state.session.owner && state.workspace==='owner') {
       const options = element('div', undefined, 'shop-actions');
       const action = (key, confirmText, verb, primary = false) => button(key, async () => {
         if (!await confirmAction(t(confirmText))) return;
@@ -67,11 +67,11 @@ function myAppsPage(body, rows) {
     if (row.activatedAt) card.append(element('p', t('activatedDate') + ': ' + dateFormat(row.activatedAt), 'shop-muted'));
     if (row.subscriptionEnds) card.append(element('p', t('subscriptionEnd') + ': ' + dateFormat(row.subscriptionEnds), 'shop-muted'));
     const options = element('div', undefined, 'shop-actions');
-    if (row.app && ['date_unknown','subscription_current'].includes(row.status) && ['telegramUrl','androidUrl','webUrl'].some(key=>row.app[key])) {
-      options.append(button('marketOpen', async () => (await import('./view-shop.js')).productDetail(row.app), true));
-    }
+    const active=['date_unknown','subscription_current'].includes(row.status);
+    const hasPlatform=row.app&&['telegramUrl','androidUrl','webUrl'].some(key=>row.app[key]);
     if (row.appUrl) options.append(button('subscriptionAppLink', () => openAppLink(row.appUrl), true));
-    else if (['date_unknown','subscription_current'].includes(row.status)) card.append(element('p', t('subscriptionNoLink'), 'shop-muted'));
+    else if (active&&hasPlatform) options.append(button('marketOpen',async()=> (await import('./view-shop.js')).openProduct(row.app),true));
+    else if (active) card.append(element('p',t('subscriptionNoLink'),'shop-muted'));
     if (row.app?.stars && ['date_unknown', 'subscription_current', 'subscription_expired'].includes(row.status)) {
       options.append(button('subscriptionRenew', async () => (await import('./view-shop.js')).invoiceForm(row.app, row.company)));
     }

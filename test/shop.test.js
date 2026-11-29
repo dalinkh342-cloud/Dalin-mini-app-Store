@@ -242,3 +242,20 @@ test('manual USD settlements reserve payouts, reject duplicates, and isolate dev
  assert.equal(call('1','shop-finance-admin').body.audit.length,5);
  assert.equal(call('4','shop-buy',{product:'ext-finance',company:'Acme'}).status,409);
 });
+
+test('owner customer scope does not mix customer orders or threads with staff records',t=>{
+ const {call,store,now}=setup(t);
+ store.save('shop_orders',{id:'DS-9991',buyer:'3',status:'paid',name:'FleetDay',product:'fleetday',created:now(),amount:500,method:'stars'},now());
+ store.save('shop_orders',{id:'DS-9992',buyer:'1',status:'paid',name:'FleetDay',product:'fleetday',created:now(),amount:500,method:'stars'},now());
+ const own=call('1','shop-orders',{scope:'own'}).body;
+ assert.deepEqual(own.map(r=>r.id),['DS-9992']);
+ assert.equal(call('1','shop-orders',{scope:'staff'}).body.length,2);
+ assert.equal(call('4','shop-orders',{scope:'staff'}).body.length,0);
+ const thread=call('3','shop-open-thread',{product:'fleetday',text:'hello'}).body;
+ assert.equal(call('1','shop-threads',{scope:'own'}).body.length,0);
+ assert.equal(call('1','shop-thread',{id:thread.id,scope:'own'}).status,404);
+ assert.equal(call('1','shop-message',{id:thread.id,text:'hello',scope:'own'}).status,404);
+ assert.equal(call('1','shop-thread',{id:thread.id,scope:'staff'}).status,200);
+ assert.equal(call('4','shop-thread',{id:thread.id,scope:'staff'}).status,404);
+ assert.equal(call('1','shop-close-thread',{id:thread.id,scope:'own'}).status,403);
+});

@@ -22,16 +22,23 @@ const platformOptions = [
   ['androidUrl','platformAndroid','platformInstall'],
   ['webUrl','platformWeb','platformOpenWeb']
 ];
+function openPlatform(key,value){
+  const url=new URL(value);
+  if(url.protocol!=='https:')return;
+  if(key==='telegramUrl'&&url.hostname==='t.me'&&tg?.openTelegramLink)tg.openTelegramLink(url.href);
+  else if(tg?.openLink)tg.openLink(url.href);
+  else location.assign(url.href);
+}
+function openProduct(p){
+  const links=platformOptions.filter(([key])=>p[key]);
+  if(!links.length)return gotoBot(p)();
+  if(links.length===1)return openPlatform(links[0][0],p[links[0][0]]);
+  const panel=sheet('platformChoose');panel.append(element('h3',p.name),platformActions(p));
+}
 function platformActions(p) {
   const group = element('div', undefined, 'platform-actions');
   for (const [key, label, action] of platformOptions) {
-    if (p[key]) group.append(button(action, () => {
-      const url = new URL(p[key]);
-      if (url.protocol !== 'https:') return;
-      if (key === 'telegramUrl' && url.hostname === 't.me' && tg?.openTelegramLink) tg.openTelegramLink(url.href);
-      else if (tg?.openLink) tg.openLink(url.href);
-      else location.assign(url.href);
-    }));
+    if(p[key])group.append(button(action,()=>openPlatform(key,p[key])));
   }
   return group;
 }
@@ -85,7 +92,7 @@ function shopPage(body) {
       if(product.developerName)details.append(element('p',t('developerPublisher')+': '+product.developerName,'shop-muted'));
       if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
       const actions = element('div', undefined, 'market-card-actions');
-      actions.append(button('details', () => productDetail(product)), button('marketOpen', () => platformOptions.some(([key]) => product[key]) ? productDetail(product) : gotoBot(product)(), true));
+      actions.append(button('details', () => productDetail(product)), button('marketOpen', () => openProduct(product), true));
       card.append(productImage(product), details, actions); grid.append(card);
     }
   }
@@ -93,8 +100,8 @@ function shopPage(body) {
   select.addEventListener('change', () => { selected = select.value; draw(); });
   platforms.addEventListener('change', () => { platform = platforms.value; draw(); });
   const buttons = element('div', undefined, 'shop-actions shop-help-actions');
-  buttons.append(button('requests', gotoBot()), button('contact', openSales));
-  body.append(controls, title, grid, element('p', t('marketOpenHint'), 'shop-muted'), buttons); draw();
+  buttons.append(button('requests', gotoBot()));
+  body.append(controls, title, grid, element('p', t('marketOpenHintV3'), 'shop-muted'), buttons); draw();
 }
 function productDetail(p) {
   const panel = sheet('details');
@@ -168,4 +175,4 @@ function invoiceForm(p, company = '') {
   });
   panel.append(form);
 }
-export { shopPage, productDetail, invoiceForm, platformActions };
+export { shopPage, productDetail, invoiceForm, platformActions, openProduct };
