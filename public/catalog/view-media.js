@@ -38,3 +38,37 @@ export function mediaPicker(input,kind,multiple=false){
  }));
  return wrap;
 }
+
+// Direct upload stays inside the product editor; it never submits the product form.
+export function logoUpload(input){
+ const wrap=element('section',undefined,'shop-row logo-upload');
+ const sample=element('div',undefined,'media-picker-preview'),status=element('small',undefined,'shop-muted');
+ status.setAttribute('role','status');
+ function draw(){
+  sample.replaceChildren();
+  const value=input.value.trim();
+  if(!value)return;
+  let url;try{url=new URL(value);}catch{sample.append(element('p',t('logoPreviewFailed'),'shop-muted'));return;}
+  if(url.protocol!=='https:')return;
+  const img=element('img',undefined,'media-preview');img.alt=t('logoPreview');img.referrerPolicy='no-referrer';
+  img.onload=()=>{status.textContent=t('logoPreviewReady');};
+  img.onerror=()=>{if(img.isConnected){sample.replaceChildren(element('p',t('logoPreviewFailed'),'shop-muted'));}};
+  img.src=url.href;sample.append(img);
+ }
+ input.addEventListener('change',draw);draw();
+ const file=element('input');file.type='file';file.accept='image/jpeg,image/png,.jpg,.jpeg,.png';file.setAttribute('aria-label',t('logoChooseFile'));
+ const label=element('label'),consent=element('input');consent.type='checkbox';label.className='developer-agreement';label.append(consent,element('span',t('mediaPublic')));
+ const upload=button('logoUpload',async()=>{
+  if(!file.files[0]||!consent.checked){status.textContent=t('logoConsent');return;}
+  if(file.files[0].size>5*1048576){status.textContent=t('media_size');return;}
+  upload.disabled=true;status.textContent=t('studioUploading');
+  try{
+   const result=await request('media-upload',file.files[0]);
+   input.value=result.url;input.dispatchEvent(new Event('change',{bubbles:true}));
+   status.textContent=t('logoSaveHint');
+  }catch(e){const {msg}=await import('./ui-core.js');status.textContent=msg(e.message);}
+  finally{upload.disabled=false;}
+ });
+ wrap.append(sample,file,label,upload,status,element('p',t('logoSaveHint'),'shop-muted'));
+ return wrap;
+}

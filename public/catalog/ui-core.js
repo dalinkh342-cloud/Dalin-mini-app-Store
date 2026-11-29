@@ -5,6 +5,14 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+ logoChooseFile:['ជ្រើសឯកសារ Logo','Choose logo file'],
+ logoUpload:['ផ្ទុក Logo','Upload logo'],
+ logoPreview:['មើលរូប Logo','Logo preview'],
+ logoPreviewReady:['រូប Logo អាចបង្ហាញបាន។ សូមចុច Save។','Logo preview loaded. Save the product.'],
+ logoPreviewFailed:['មិនអាចបង្ហាញរូបនេះបានទេ។ សូមប្រើ PNG ឬ JPG ដែលបានផ្ទុក។','Image cannot be displayed. Upload a PNG or JPG instead.'],
+ logoConsent:['សូមជ្រើសរូប និងយល់ព្រមចំពោះតំណសាធារណៈ។','Choose a logo file and confirm public access.'],
+ logoSaveHint:['ផ្ទុករូប PNG/JPG មិនលើស 5 MB រួចចុច Save ផលិតផល។','Upload a PNG/JPG up to 5 MB, then save the product.'],
+
  productKeyHint:['ប្រើអក្សរអង់គ្លេសតូច លេខ ឬសញ្ញា - ចំនួន ២–២៤ តួអក្សរ។ ចាប់ផ្តើមដោយអក្សរ។','Use 2–24 lowercase English letters, digits or hyphens, starting with a letter.'],
  product_key_invalid:['Product key មិនត្រឹមត្រូវ។ ប្រើអក្សរតូច លេខ ឬសញ្ញា - ចំនួន ២–២៤ តួអក្សរ។','Invalid product key. Use 2–24 lowercase letters, digits or hyphens, starting with a letter.'],
  product_key_exists:['Product key នេះមានរួចហើយ។ សូមជ្រើស key ថ្មី ឬកែផលិតផលចាស់។','This product key already exists. Choose a new key or edit the existing product.'],
