@@ -9,7 +9,7 @@ const heading = row => productIds(row).length === 1 ? row.name : 'Dalin Mini App
 const channelLinkPattern = /^https:\/\/t\.me\/(@?[a-z][a-z0-9_]{4,31}|\+[a-z0-9_-]+|joinchat\/[a-z0-9_-]+)\/?$/i;
 // Telegram service routes can look like public usernames.
 const serviceRoutes = new Set(['share', 'proxy', 'login', 'addstickers', 'addemoji', 'addtheme', 'boost', 'giftcode', 'invoice', 'setlanguage']);
-function parseChannelLink(value) {
+export function parseChannelLink(value) {
   const path = value.length <= 160 && channelLinkPattern.exec(value)?.[1];
   if (!path || serviceRoutes.has(path.replace(/^@/, '').toLowerCase())) return null;
   const invite = path.startsWith('+') || path.includes('/');

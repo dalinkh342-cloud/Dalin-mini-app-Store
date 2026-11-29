@@ -66,7 +66,8 @@ async function uploadStudioVideo(file) {
   return result.receipt;
 }
 
-function updateForm(products) {
+async function updateForm(products) {
+  let saved=await api('shop-saved-destinations');
   const panel = sheet('updateCompose');
   panel.classList.add('studio');
   const available = products.filter(item => item.status === 'live');
@@ -104,7 +105,21 @@ function updateForm(products) {
   });
   const groupTarget = field('studioGroupTarget','publishGroup',{type:'text',maxLength:160,placeholder:'https://t.me/… / -100…',autocomplete:'off'});
   groupTarget.append(element('small',t('studioGroupHint'),'shop-muted'));
-  destinations.append(routes, target, groupTarget, element('small', t('studioGroup'), 'studio-note'));
+  function savedControl(kind,fieldNode){
+    const wrap=element('div',undefined,'studio-saved-target'),input=fieldNode.querySelector('input');
+    const select=element('select');select.setAttribute('aria-label',t('savedChoose'));
+    const name=field('savedName','savedName',{maxLength:65}).querySelector('input');name.removeAttribute('name');name.placeholder=t('savedName');name.setAttribute('aria-label',t('savedName'));
+    function draw(){
+      select.replaceChildren();const empty=element('option',t('savedChoose'));empty.value='';select.append(empty);
+      for(const row of saved.filter(r=>r.kind===kind)){const option=element('option',row.name+' · '+row.link);option.value=row.id;select.append(option);}
+    }
+    select.onchange=()=>{const row=saved.find(r=>r.id===select.value);if(row){input.value=row.link;name.value=row.name;input.dispatchEvent(new Event('change',{bubbles:true}));}};
+    const actions=element('div',undefined,'shop-actions');
+    actions.append(button('savedSave',async()=>{const row=await api('shop-destination-save',{kind,name:name.value,link:input.value},true);saved=[...saved.filter(r=>r.id!==row.id),row];draw();select.value=row.id;}),button('savedRemove',async()=>{if(!select.value||!await confirmAction(t('savedConfirm')))return;const id=select.value;await api('shop-destination-remove',{id},true);saved=saved.filter(r=>r.id!==id);input.value='';name.value='';draw();}));
+    wrap.append(select,name,actions,element('small',t('savedHint'),'shop-muted'));draw();return wrap;
+  }
+  const channelSaved=savedControl('channel',target),groupSaved=savedControl('group',groupTarget);
+  destinations.append(routes, target,channelSaved,groupTarget,groupSaved, element('small', t('studioGroup'), 'studio-note'));
 
   const content = studioSection('studioContent');
   const formats = element('fieldset', undefined, 'studio-formats');
@@ -159,9 +174,9 @@ function updateForm(products) {
   function sync() {
     const { destination, media } = Object.fromEntries(new FormData(form));
     const isVideo = media === 'video';
-    target.hidden = destination !== 'channel';
+    target.hidden = destination !== 'channel';channelSaved.hidden=target.hidden;
     target.querySelector('input').disabled = target.hidden;
-    groupTarget.hidden = destination !== 'group';
+    groupTarget.hidden = destination !== 'group';groupSaved.hidden=groupTarget.hidden;
     groupTarget.querySelector('input').disabled = groupTarget.hidden;
     groupTarget.querySelector('input').required = !groupTarget.hidden;
     posterField.hidden = media !== 'poster';posterPicker.hidden=posterField.hidden;
