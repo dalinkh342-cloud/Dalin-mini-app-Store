@@ -30,7 +30,7 @@ function ownerPage(body, data) {
     const row = element('div', undefined, 'shop-actions');
     row.append(button('edit', () => editProduct(p)));
     row.append(button(p.status === 'live' ? 'hide' : 'restore', async () => {
-      await api('shop-product-save', { ...p, editing: true, imageUrl: p.imageUrl || '',
+      await api('shop-product-save', { ...p, presentation:undefined, editing: true, imageUrl: p.imageUrl || '',
         status: p.status === 'live' ? 'hidden' : 'live' }, true);
       await navigate('owner');
     }));
@@ -90,6 +90,9 @@ function editProduct(p) {
     field('platformTelegramUrl', 'telegramUrl', { type:'url', maxLength:700, value:p?.telegramUrl }),
     field('platformAndroidUrl', 'androidUrl', { type:'url', maxLength:700, value:p?.androidUrl }),
     field('platformWebUrl', 'webUrl', { type:'url', maxLength:700, value:p?.webUrl }));
+  const media=p?.presentation||{},latest=media.releases?.[0];
+  const featuredLabel=element('label'),featured=element('input');featured.type='checkbox';featured.checked=media.featured===true;featuredLabel.className='developer-agreement';featuredLabel.append(featured,element('span',t('presentationFeatured')));
+  form.append(element('h3',t('presentationTitle')),field('presentationCover','coverUrl',{type:'url',maxLength:700,value:media.coverUrl}),field('presentationScreens','screenshots',{tag:'textarea',maxLength:3504,value:media.screenshots?.join('\n')}),field('presentationDemo','demoUrl',{type:'url',maxLength:700,value:media.demoUrl}),featuredLabel,field('presentationVersion','version',{maxLength:32,value:latest?.version}),field('presentationNotesKm','notesKm',{tag:'textarea',maxLength:500,value:latest?.km}),field('presentationNotesEn','notesEn',{tag:'textarea',maxLength:500,value:latest?.en}));
   const prices = element('div', undefined, 'shop-form-grid');
   prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars, disabled:Boolean(p?.developerId) }),
     field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', disabled:Boolean(p?.developerId), value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));
@@ -105,7 +108,7 @@ function editProduct(p) {
   label.append(select);
   form.append(label);
   formButton(form, 'save', async data => {
-    await api('shop-product-save', { ...data, editing: Boolean(p), revision: p?.revision,
+    await api('shop-product-save', { ...data, presentation:{coverUrl:data.coverUrl,screenshots:data.screenshots.split('\n').map(x=>x.trim()).filter(Boolean),demoUrl:data.demoUrl,featured:featured.checked,version:data.version,notesKm:data.notesKm,notesEn:data.notesEn}, editing: Boolean(p), revision: p?.revision,
       stars: data.stars ? Number(data.stars) : null, cents: data.usd ? Math.round(Number(data.usd) * 100) : null }, true);
     dialog.close();
     await navigate('owner');

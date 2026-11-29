@@ -5,6 +5,28 @@ const language = document.querySelector('#language');
 const status = document.querySelector('#status');
 const marketCategories = [["business","អាជីវកម្ម","Business"],["hr","ធនធានមនុស្ស","HR & Admin"],["finance","ហិរញ្ញវត្ថុ","Finance"],["inventory","ស្តុក និងទ្រព្យសម្បត្តិ","Inventory"],["productivity","ការងារប្រចាំថ្ងៃ","Productivity"],["shopping","ទិញ និងលក់","Shopping"],["ai","ឧបករណ៍ AI","AI Tools"],["education","ការអប់រំ","Education"],["transport","ដឹកជញ្ជូន និងកក់","Transport & Booking"],["creator","បង្កើតមាតិកា","Creator Tools"],["games","ហ្គេម","Games"],["utilities","ឧបករណ៍ជំនួយ","Utilities"],["other","ផ្សេងៗ","Other"]];
 const dictionary = {
+  presentationTitle:['ការបង្ហាញផលិតផល','App presentation'],
+  presentationCover:['តំណរូបគម្របសាធារណៈ','Public cover image URL'],
+  presentationScreens:['តំណ Screenshot (អតិបរមា ៥ បន្ទាត់)','Public screenshot URLs (up to 5 lines)'],
+  presentationDemo:['តំណវីដេអូសាធារណៈ ឬ MP4','Public demo video or MP4 URL'],
+  presentationFeatured:['បង្ហាញជាកម្មវិធីណែនាំ','Feature this app'],
+  presentationVersion:['លេខកំណែ','Release version'],
+  presentationNotesKm:['ព័ត៌មានកំណែ (ខ្មែរ)','Release notes (Khmer)'],
+  presentationNotesEn:['ព័ត៌មានកំណែ (English)','Release notes (English)'],
+  presentationHistory:['ប្រវត្តិកំណែ','Version history'],
+  presentationScreensTitle:['រូបភាពកម្មវិធី','Screenshots'],
+  presentationDemoTitle:['វីដេអូណែនាំ','Demo video'],
+  presentationWatch:['មើលវីដេអូ','Watch demo'],
+  presentationShare:['ចែករំលែក','Share app'],
+  presentationShareLink:['តំណចែករំលែកកម្មវិធី','App share link'],
+  presentationCopy:['ចម្លងតំណ','Copy link'],
+  presentationCopied:['បានចម្លងតំណ','Link copied'],
+  presentationFeaturedLabel:['កម្មវិធីណែនាំ','Featured'],
+  presentationTrial:['ស្នើសាកល្បង','Request trial'],
+  presentationMonthly:['ក្នុងមួយខែ','per month'],
+  presentationPrice:['តម្លៃ','Pricing'],
+  presentationAbout:['អំពីកម្មវិធី','About this app'],
+  presentation_invalid:['ពិនិត្យតំណ HTTPS លេខកំណែ និងព័ត៌មានកំណែ។','Check HTTPS media URLs, version and release notes.'],
   navShop:['ស្វែងរក','Discover'],navApps:['កម្មវិធី','My Apps'],navMessages:['សារ','Messages'],navOrders:['ការទិញ','Orders'],navProfile:['គណនី','Profile'],navOwner:['គ្រប់គ្រង','Dashboard'],navDeveloper:['កម្មវិធីខ្ញុំ','My listings'],
   premiumTagline:['កម្មវិធីល្អៗសម្រាប់ការងារប្រចាំថ្ងៃ','Apps for your everyday work'],
   premiumDiscover:['ស្វែងរកកម្មវិធី','Discover apps'],
@@ -282,6 +304,7 @@ const dictionary = {
   confirmRefund: ['សង Stars សម្រាប់ការបញ្ជាទិញនេះ?', 'Refund the Stars for this order?'],
 };
 const errors = {
+  presentation_invalid:dictionary.presentation_invalid,
   finance_invalid:dictionary.finance_invalid,finance_duplicate:dictionary.finance_duplicate,finance_conflict:dictionary.finance_conflict,finance_balance:dictionary.finance_balance,
   developer_invalid:dictionary.developer_invalid,developer_conflict:dictionary.developer_conflict,developer_not_approved:dictionary.developer_not_approved,developer_checkout_disabled:dictionary.developer_checkout_disabled,
   review_not_eligible: dictionary.review_not_eligible,

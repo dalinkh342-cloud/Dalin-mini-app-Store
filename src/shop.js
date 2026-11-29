@@ -45,6 +45,38 @@ function platformLinks(row) {
   return Object.fromEntries(platformKeys.map(key => [key, platformUrl(key, row?.[key] || '') || '']));
 }
 
+function presentationFor(row) {
+  const p=row?.presentation||{};
+  return {coverUrl:p.coverUrl||'',screenshots:p.screenshots??row?.screenshots??[],demoUrl:p.demoUrl??row?.demoUrl??'',featured:p.featured===true,releases:p.releases||[]};
+}
+function editPresentation(input,old,time){
+  const previous=presentationFor(old);
+  if(input===undefined)return previous;
+  if(!input||typeof input!=='object'||Array.isArray(input))return null;
+  if(input.version===undefined&&Array.isArray(input.releases)){
+    if(JSON.stringify(input)===JSON.stringify(previous))return previous;
+    return null;
+  }
+  const media=(value)=>typeof value==='string'?https(value.trim()):null;
+  const coverUrl=media(input.coverUrl),demoUrl=media(input.demoUrl);
+  const screenshots=Array.isArray(input.screenshots)&&input.screenshots.length<=5?input.screenshots.map(media):[null];
+  if(coverUrl===null||demoUrl===null||screenshots.some(x=>!x)||typeof input.featured!=='boolean')return null;
+  if(typeof input.version!=='string'||typeof input.notesKm!=='string'||typeof input.notesEn!=='string')return null;
+  const version=input.version.trim(),notesKm=input.notesKm.trim(),notesEn=input.notesEn.trim();
+  if((version&&!/^[A-Za-z0-9][A-Za-z0-9.+_-]{0,31}$/.test(version))||notesKm.length>500||notesEn.length>500||(!version&&(notesKm||notesEn)))return null;
+  let releases=previous.releases;
+  if(version){
+    const latest=releases[0];
+    if(latest?.version===version){
+      if(notesKm!==latest.km||notesEn!==latest.en)releases=[{...latest,km:notesKm,en:notesEn},...releases.slice(1)];
+    }else{
+      if(releases.some(r=>r.version===version))return null;
+      releases=[{version,km:notesKm,en:notesEn,date:time},...releases].slice(0,10);
+    }
+  }
+  return {coverUrl,screenshots,demoUrl,featured:input.featured,releases};
+}
+
 export function createShop({ store, config, clock = Date.now, products = {} }) {
   const defaults = Object.entries(products).map(([id, item]) => ({
     id, name: item.name, km: item.details, en: item.en, status: 'live',
@@ -78,7 +110,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, salesChat: config.salesChat, token: config.token });
   const publicItem = row => ({
     updatesUrl: updates.url(row.id),
-    ...(row.developerId ? { developerName:row.developerName, screenshots:row.screenshots||[], demoUrl:row.demoUrl||'', externalListing:true } : {}),
+    ...(row.developerId ? { developerName:row.developerName, externalListing:true } : {}),
+    ...presentationFor(row),shareUrl:deepLink(row.id+'_share'),
     ...platformLinks(row),
     id: row.id, name: row.name, km: row.km, en: row.en, image: row.image, imageUrl: row.imageUrl, category: categoryFor(row),
     stars: config.stars && !row.developerId ? starsQuote(row.id).amount : null,
@@ -93,6 +126,8 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     const imageUrl = https(compact(body.imageUrl, 701));
     const links = Object.fromEntries(platformKeys.map(key => [key, platformUrl(key, body[key] === undefined ? (old?.[key] || '') : body[key])]));
     if (Object.values(links).includes(null)) return failure('platform_link_invalid');
+    const presentation=editPresentation(body.presentation,old,now());
+    if(!presentation)return failure('presentation_invalid');
     const category = body.category === undefined ? categoryFor(old || { id }) : body.category;
     if (!categoryIds.has(category)) return failure('product_invalid');
     const stars = body.stars === null ? null : number(body.stars, 10000);
@@ -116,7 +151,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       for (const p of promos().filter(p => p.product === id && p.expires > now() && ['queued', 'published'].includes(p.state))) endPromo(p.id);
     }
     const row = store.save('shop_products', {
-      id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, status: body.status,
+      id, name, km, en, trialUrl, imageUrl, stars, cents, category, ...links, presentation, status: body.status,
       ...(old?.developerId ? {developerId:old.developerId,developerName:old.developerName,screenshots:old.screenshots,demoUrl:old.demoUrl,submissionId:old.submissionId} : {}),
       image: imageNames.has(old?.image) ? old.image : '', updated: now(), updatedBy: user,
       revision: (old?.revision || 0) + 1,
@@ -443,7 +478,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
     }
     if (body.action === 'shop-admin') {
       if (!owner(user)) return failure('forbidden', 403);
-      return result({ products: productsList().map(p => ({ ...p, ...platformLinks(p), category: categoryFor(p) })), promotions: promos().slice(-50).reverse().map(p => ({
+      return result({ products: productsList().map(p => ({ ...p, ...platformLinks(p), presentation:presentationFor(p), category: categoryFor(p) })), promotions: promos().slice(-50).reverse().map(p => ({
         ...p, preview: promoText(p),
       })), channel: config.promotionsChat || '', stars: !!config.stars });
     }
