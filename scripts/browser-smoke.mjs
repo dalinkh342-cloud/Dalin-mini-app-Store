@@ -95,6 +95,12 @@ try{
    await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Manage products',exact:true}).click();
    await page.locator('#shop-dialog .compact-owner-product').first().waitFor();
+   await page.locator('#shop-dialog progress').first().waitFor();
+   assert.ok((await page.locator('#shop-dialog .compact-owner-product').first().textContent()).includes('Listing completeness'));
+   await page.locator('#shop-dialog .compact-owner-product').filter({hasText:'FleetDay'}).getByRole('button',{name:'Edit',exact:true}).click();
+   assert.equal(await page.locator('input[name=stars]').inputValue(),'500');
+   await page.getByRole('button',{name:'Save',exact:true}).click();
+   await page.locator('#shop-dialog progress').first().waitFor();
    await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.getByRole('button',{name:'Add product',exact:true}).click();
    await page.locator('#shop-dialog input[name=imageUrl]').waitFor();

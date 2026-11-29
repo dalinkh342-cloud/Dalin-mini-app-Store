@@ -1,0 +1,2 @@
+# V4.4.0 Product & Pricing Setup
+Owner > Manage > Manage products. Listing completeness is based on existing fields only, not proof of successful payment, valid URLs or actual access. Owner edits existing icon, cover, screenshots, demo, languages, platform links, Stars and web USD prices. Private activation link stays private. No production prices, product URLs or trial entitlements are changed by this release. Third-party checkout remains disabled. Free-trial enrollment and entitlement automation are separate work. Browser test uses synthetic pricing. No real purchases.
