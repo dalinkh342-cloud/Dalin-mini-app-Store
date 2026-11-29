@@ -1,4 +1,4 @@
-import { state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction, pageHeading } from './ui-core.js';
+import { marketCategories, state, root, t, msg, api, element, button, sheet, badge, field, formButton, dialog, show, dateFormat, navigate, confirmAction, pageHeading } from './ui-core.js';
 import { mountOwnerDashboard } from './owner-dashboard.js';
 const updateCenter = async products => (await import('./view-studio.js')).updateCenter(products);
 function ownerPage(body, data) {
@@ -20,7 +20,7 @@ function ownerPage(body, data) {
     const card = element('article', undefined, 'shop-row shop-record');
     const heading = element('div', undefined, 'shop-row-heading');
     heading.append(element('h3', p.name), badge(p.status));
-    card.append(heading);
+    card.append(heading, element('p', (marketCategories.find(c => c[0] === p.category) || marketCategories.at(-1))[state.lang === 'en' ? 2 : 1], 'shop-muted'));
     const row = element('div', undefined, 'shop-actions');
     row.append(button('edit', () => editProduct(p)));
     row.append(button(p.status === 'live' ? 'hide' : 'restore', async () => {
@@ -52,6 +52,14 @@ function editProduct(p) {
     field('image', 'imageUrl', { type: 'url', value: p?.imageUrl, maxLength: 700 }),
     field('trial', 'trialUrl', { type: 'url', value: p?.trialUrl, maxLength: 700 })
   );
+  const categoryLabel = element('label', t('marketCategory')), category = element('select');
+  category.name = 'category';
+  for (const [key, km, en] of marketCategories) {
+    const option = element('option', state.lang === 'en' ? en : km);
+    option.value = key; category.append(option);
+  }
+  category.value = p?.category || 'other';
+  categoryLabel.append(category); form.append(categoryLabel);
   const prices = element('div', undefined, 'shop-form-grid');
   prices.append(field('starsPrice', 'stars', { type: 'number', min: 1, max: 10000, value: p?.stars }),
     field('webPrice', 'usd', { type: 'number', min: 0.01, max: 10000, step: '0.01', value: p?.cents ? (p.cents / 100).toFixed(2) : '' }));

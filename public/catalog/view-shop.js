@@ -1,4 +1,4 @@
-import { state, tg, t, api, element, button, sheet, field, formButton, dialog, show, dateFormat, navigate } from './ui-core.js';
+import { marketCategories, state, tg, t, api, element, button, sheet, field, formButton, dialog, show, dateFormat, navigate } from './ui-core.js';
 import { openInvoice } from './telegram-ui.js';
 const openSales = async product => (await import('./view-chat.js')).startChat(product);
 function gotoBot(p) {
@@ -17,40 +17,61 @@ function productImage(p) {
   image.onerror = () => image.replaceWith(element('span', p.name[0], 'shop-logo'));
   return image;
 }
+let query = '', selected = 'all';
+const categoryName = key => {
+  const category = marketCategories.find(c => c[0] === key) || marketCategories.at(-1);
+  return category[state.lang === 'en' ? 2 : 1];
+};
 function shopPage(body) {
   const hero = element('header', undefined, 'shop-hero');
   const copy = element('div', undefined, 'shop-hero-copy');
-  copy.append(element('h1', t('title')), element('p', t('shopDescription')));
+  copy.append(element('h1', t('marketplaceTitle')), element('p', t('marketDiscover')));
   const art = element('img', undefined, 'shop-hero-art');
-  art.src = 'dalin-family.webp';
-  art.alt = '';
-  art.width = 420;
-  art.height = 420;
-  hero.append(copy, art);
-  body.append(hero, element('h2', t('catalogTitle'), 'shop-section-title'));
-
-  const grid = element('div', undefined, 'shop-grid');
-  if (!state.session.products.length) grid.append(element('p', t('empty'), 'shop-note'));
-  for (const product of state.session.products) {
-    const card = element('article', undefined, 'shop-product');
-    card.dataset.product = product.id;
-    const details = element('div', undefined, 'shop-product-copy');
-    details.append(element('h3', product.name), element('p', product[state.lang], 'shop-muted'));
-    if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
-    const action = button('details', () => productDetail(product));
-    action.classList.add('shop-product-action');
-    card.append(productImage(product), details, action);
-    grid.append(card);
+  art.src = 'dalin-family.webp'; art.alt = ''; art.width = 420; art.height = 420;
+  hero.append(copy, art); body.append(hero);
+  const search = element('input', undefined, 'market-search');
+  search.type = 'search'; search.placeholder = t('marketSearch'); search.setAttribute('aria-label', t('marketSearch')); search.value = query;
+  const filter = element('label', t('marketCategory'), 'market-filter');
+  const select = element('select');
+  for (const [key, label] of [['all', t('marketAll')], ...marketCategories.map(c => [c[0], categoryName(c[0])])]) {
+    const option = element('option', label); option.value = key; select.append(option);
   }
+  select.value = selected; filter.append(select);
+  const controls = element('div', undefined, 'market-controls'); controls.append(search, filter);
+  const heading = element('h2', t('catalogTitle'), 'shop-section-title');
+  const count = element('span', undefined, 'market-count'); count.setAttribute('aria-live', 'polite');
+  const title = element('div', undefined, 'market-heading'); title.append(heading, count);
+  const grid = element('div', undefined, 'shop-grid market-grid');
+  function draw() {
+    const needle = query.trim().toLocaleLowerCase();
+    const products = state.session.products.filter(p =>
+      (selected === 'all' || (p.category || 'other') === selected) &&
+      [p.name, p.id, p.km, p.en, categoryName(p.category)].some(s => String(s || '').toLocaleLowerCase().includes(needle)));
+    count.textContent = String(products.length);
+    grid.replaceChildren();
+    if (!products.length) grid.append(element('p', t('marketNoResults'), 'shop-note'));
+    for (const product of products) {
+      const card = element('article', undefined, 'shop-product');
+      card.dataset.product = product.id;
+      const details = element('div', undefined, 'shop-product-copy');
+      details.append(element('h3', product.name), element('p', categoryName(product.category), 'market-category'), element('p', product[state.lang], 'shop-muted'));
+      if (product.stars) details.append(element('div', product.stars + ' ' + t('stars'), product.promotionEnds ? 'shop-promo' : 'shop-money'));
+      const actions = element('div', undefined, 'market-card-actions');
+      actions.append(button('details', () => productDetail(product)), button('marketOpen', gotoBot(product), true));
+      card.append(productImage(product), details, actions); grid.append(card);
+    }
+  }
+  search.addEventListener('input', () => { query = search.value; draw(); });
+  select.addEventListener('change', () => { selected = select.value; draw(); });
   const buttons = element('div', undefined, 'shop-actions shop-help-actions');
   buttons.append(button('requests', gotoBot()), button('contact', openSales));
-  body.append(grid, buttons);
+  body.append(controls, title, grid, element('p', t('marketOpenHint'), 'shop-muted'), buttons); draw();
 }
 function productDetail(p) {
   const panel = sheet('details');
   const heading = element('div', undefined, 'shop-detail');
   const description = element('div');
-  description.append(element('h3', p.name), element('p', p[state.lang], 'shop-muted'));
+  description.append(element('h3', p.name), element('p', categoryName(p.category), 'market-category'), element('p', p[state.lang], 'shop-muted'));
   heading.append(productImage(p), description);
   panel.append(heading);
   if (p.stars && !p.promotionEnds) panel.append(element('p', p.stars + ' ' + t('stars'), 'shop-money'));
@@ -58,7 +79,7 @@ function productDetail(p) {
     t('sale') + ' · ' + p.regularStars + ' → ' + p.stars + ' Stars\n' + dateFormat(p.promotionEnds), 'shop-promo'));
   const controls = element('div', undefined, 'shop-actions shop-detail-actions');
   if (p.stars) controls.append(button('buy', () => invoiceForm(p), true));
-  controls.append(button('openTrial', gotoBot(p)), button('contact', () => openSales(p)));
+  controls.append(button('marketOpenBot', gotoBot(p)), button('contact', () => openSales(p)));
   if (p.updatesUrl) controls.append(button('manageUpdates', () => {
     if (typeof tg.openTelegramLink === 'function') tg.openTelegramLink(p.updatesUrl);
     else location.assign(p.updatesUrl);

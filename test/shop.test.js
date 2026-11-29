@@ -102,3 +102,18 @@ test('PayWay verification checks reference, amount, currency and approval before
   assert.equal(store.get('shop_orders', order.id).status, 'paid');
   assert.equal(store.hasJob('shop-paid-sales:' + order.id), true);
 });
+
+test('marketplace category defaults, validation and persisted owner edits', t => {
+  const { call, shop } = setup(t);
+  const session = () => call('3', 'shop-session').body.products;
+  assert.equal(session().find(p => p.id === 'staffday').category, 'hr');
+  assert.equal(session().find(p => p.id === 'inventra').category, 'inventory');
+  const input = { id:'learnapp', name:'LearnApp', km:'កម្មវិធី', en:'Learning app', trialUrl:'', imageUrl:'', stars:null, cents:null, status:'live', category:'education' };
+  assert.equal(call('3','shop-product-save',input).status,403);
+  assert.equal(call('1','shop-product-save',{...input, category:'invalid'}).status,400);
+  assert.equal(call('1','shop-product-save',input).status,200);
+  assert.equal(session().find(p => p.id === 'learnapp').category,'education');
+  const { category, ...old } = shop.product('learnapp');
+  assert.equal(call('1','shop-product-save',{...old, editing:true, name:'Learn App'}).status,200);
+  assert.equal(session().find(p => p.id === 'learnapp').category,'education');
+});
