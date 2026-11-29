@@ -32,7 +32,24 @@ function ownerPage(body, data) {
   tile('reportTitle','chart',async()=> (await import('./view-reports.js')).reportPage(true));
   tile('monitorTitle','activity',async()=> (await import('./view-monitor.js')).monitorPage());
   tile('trialCenter','profile',()=>trialAdmin());
+  tile('launchTitle','activity',launchPage);
   management.append(tools);
+}
+async function launchPage(){
+  const data=await api('shop-launch-status'),panel=sheet('launchTitle');
+  panel.append(element('p',t('launchNotice'),'shop-note'));
+  const progress=element('progress');progress.max=data.total;progress.value=data.completed;progress.setAttribute('aria-label',t('launchTitle'));
+  panel.append(element('strong',data.completed+'/'+data.total),progress);
+  for(const r of data.checks){
+    const card=element('article',undefined,'shop-row launch-check');
+    card.append(element('h3',t('launch_'+r.key)),element('small',t(r.done?'launchDone':'launchPending'),'shop-muted'));
+    if(r.updated)card.append(element('small',dateFormat(r.updated),'shop-muted'));
+    const form=element('form'),label=element('label'),check=element('input');check.type='checkbox';check.checked=r.done;label.className='developer-agreement';label.append(check,element('span',t('launchDone')));
+    form.append(label,field('launchEvidence','note',{tag:'textarea',maxLength:500,value:r.note}));
+    formButton(form,'save',async values=>{await api('shop-launch-save',{key:r.key,done:check.checked,note:values.note,revision:data.revision},true);await launchPage();});
+    card.append(form);panel.append(card);
+  }
+  panel.append(element('h3',t('launchDraft')),element('p',t('launchDraftText')),button('refresh',launchPage));
 }
 async function trialAdmin(){
   const rows=await api('shop-trials',{scope:'staff'}),panel=sheet('trialCenter');
