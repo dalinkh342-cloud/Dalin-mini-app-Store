@@ -111,7 +111,7 @@ export function createShop({ store, config, clock = Date.now, products = {} }) {
       { amount: regular, expires: null, promo: null };
   };
   const updates = createShopUpdates({ store, product, productsList, language, owner, deepLink, now, catalogOrigin: config.catalogOrigin, channel: config.promotionsChat, salesChat: config.salesChat, token: config.token });
-  const trialDaysFor=row=>!row.developerId&&Number.isInteger(row.manualTrialDays)&&row.manualTrialDays>=1&&row.manualTrialDays<=90?row.manualTrialDays:0;
+  const trialDaysFor=row=>!(row.id==='staffday-checkin'&&config.checkinTrialApi)&&!row.developerId&&Number.isInteger(row.manualTrialDays)&&row.manualTrialDays>=1&&row.manualTrialDays<=90?row.manualTrialDays:0;
   const publicItem = row => ({
     manualTrialDays:trialDaysFor(row),
     updatesUrl: updates.url(row.id),

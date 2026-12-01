@@ -92,3 +92,11 @@ export function fleetdayTrialClient({origin,secret},fetchImpl=fetch){
   return result;
  };
 }
+
+export function checkinTrialClient({origin,secret},fetchImpl=fetch){
+ return async payload=>{
+  const result=await request(new URL('/internal/sales/checkin-trials',origin),{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify(payload)},{service:'StaffDay Checkin',method:'POST',fetchImpl,timeout:25000});
+  if(result?.requestId!==payload.requestId||typeof result.companyId!=='string'||!/^\d+$/.test(result.companyId)||result.companyCode!=='checkin-'+result.companyId||!Number.isSafeInteger(result.trialStart)||!Number.isSafeInteger(result.trialEnd)||result.trialStart<=0||result.trialEnd<=result.trialStart||!Number.isFinite(+new Date(result.trialEnd)))throw new ApiError('StaffDay Checkin','POST',502,'invalid_response');
+  return result;
+ };
+}
