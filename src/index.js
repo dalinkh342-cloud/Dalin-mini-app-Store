@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from './config.js';
 import { openStore } from './store.js';
-import { notionClient, staffdayTrialClient, luyvioTrialClient, fleetdayTrialClient, telegramClient } from './clients.js';
+import { notionClient, staffdayTrialClient, luyvioTrialClient, fleetdayTrialClient, checkinTrialClient, telegramClient } from './clients.js';
 import { createBot } from './bot.js';
 import { poll, worker } from './runtime.js';
 import { catalogHandler } from './catalog-http.js';
@@ -20,6 +20,7 @@ async function start() {
   const staffdayTrial = config.trialApi && staffdayTrialClient(config.trialApi);
   const luyvioTrial = config.luyvioTrialApi && luyvioTrialClient(config.luyvioTrialApi);
   const fleetdayTrial=config.fleetdayTrialApi&&fleetdayTrialClient(config.fleetdayTrialApi);
+  const checkinTrial=config.checkinTrialApi&&checkinTrialClient(config.checkinTrialApi);
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   const store = openStore(join(config.dataDir, 'sales.sqlite'));
   config.monitor = { startedAt:Date.now(), lastPollAt:null, lastPollErrorAt:null, pollFailures:0 };
@@ -39,11 +40,12 @@ async function start() {
   process.once('SIGINT', () => abort.abort());
   server.listen(config.port, '0.0.0.0');
   console.log('Dalin sales bot is running as @' + identity.username);
-  const context = { store, bot, telegram, notion, staffdayTrial, luyvioTrial, fleetdayTrial, config };
+  const context = { store, bot, telegram, notion, staffdayTrial, luyvioTrial, fleetdayTrial, checkinTrial, config };
   const jobTypes = ['telegram', 'notion', 'refund', 'shop-promo', 'shop-refund', 'shop-qr', 'shop-update'];
   if (staffdayTrial) jobTypes.push('staffday');
   if (luyvioTrial) jobTypes.push('luyvio');
   if(fleetdayTrial)jobTypes.push('fleetday');
+  if(checkinTrial)jobTypes.push('staffday-checkin');
   const jobs = [poll(store, bot, telegram, signal, console, config.monitor), ...jobTypes.map(type => worker(context, type, signal))];
   try {
     await Promise.race(jobs);

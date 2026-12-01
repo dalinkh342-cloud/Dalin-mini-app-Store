@@ -66,6 +66,14 @@ export function loadConfig(env = process.env) {
    if(!url||(url.protocol!=='https:'&&!privateHttp)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||!(/^[a-f0-9]{64}$/).test(fleetdaySecret||''))throw new Error('FleetDay trial integration requires an origin and a 64-character lowercase hex secret.');
    fleetdayTrialApi={origin:url.origin,secret:fleetdaySecret};
   }
+  const checkinUrl=env.CHECKIN_URL?.trim(),checkinOrigin=env.CHECKIN_TRIAL_API_URL?.trim(),checkinSecret=env.CHECKIN_TRIAL_API_SECRET?.trim();
+  const checkinTrialDays=positiveInteger(env.CHECKIN_TRIAL_DAYS||'14',1,90);
+  let checkinTrialApi;
+  if(checkinOrigin||checkinSecret||checkinUrl){
+    const url=URL.parse(checkinOrigin||'');
+    if(!url||url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash||!(/^[a-f0-9]{64}$/).test(checkinSecret||'')||!(/^https:\/\/t\.me\/[a-zA-Z0-9_]{5,32}$/).test(checkinUrl||'')||!checkinTrialDays)throw new Error('Invalid StaffDay Checkin trial integration configuration');
+    checkinTrialApi={origin:url.origin,secret:checkinSecret};
+  }
   const catalogSetting = env.CATALOG_PUBLIC_URL?.trim();
   const luyvioOrigin = env.LUYVIO_TRIAL_API_URL?.trim();
   const luyvioSecret = env.LUYVIO_TRIAL_API_SECRET?.trim();
@@ -118,7 +126,7 @@ export function loadConfig(env = process.env) {
     reportDemoUrl: env.HR_REPORT_DEMO_URL?.trim(),
     priceLabel: env.STAFFDAY_PRICE_LABEL?.trim(),
     stars, starsAmount, trialDays, trialApi, luyvioTrialApi, luyvioUrl, catalogOrigin, port,
-    fleetdayUrl, fleetdayTrialDays, fleetdayTrialApi,
+    fleetdayUrl, fleetdayTrialDays, fleetdayTrialApi,checkinUrl,checkinTrialDays,checkinTrialApi,
     dataDir: env.RAILWAY_VOLUME_MOUNT_PATH || env.DATA_DIR || './data',
     notionToken: requireSetting(env, 'NOTION_TOKEN'),
     sources: {

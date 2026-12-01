@@ -3,6 +3,7 @@ import { DAY, formattedDate, localDateEnd, positiveInteger } from './config.js';
 import { canChooseTrialHr, handleTrialHr, hrChoiceButtons, preparingTrial } from './trial-approval.js';
 import { approveLuyvio, handleLuyvioCustomer, showLuyvioLead } from './luyvio-trial.js';
 import { approveFleetDay, handleFleetDayCustomer, showFleetDayLead } from './fleetday-trial.js';
+import {approveCheckin,handleCheckinCustomer,showCheckinLead} from './checkin-trial.js';
 
 import { createShop } from './shop.js';
 
@@ -130,8 +131,9 @@ export function createBot(store, config, clock = Date.now) {
       }
       if (key === 'luyvio' && config.luyvioTrialApi) buttons.push([callback(requestTrial, 'lu-start')]);
       if (key === 'fleetday' && config.fleetdayTrialApi) buttons.push([callback(requestTrial, 'fd-trial')]);
+      if(key==='staffday-checkin'&&config.checkinTrialApi&&!entry.developerId)buttons.push([callback(requestTrial,'sc-trial')]);
       // Private fulfillment links must never be advertised as public trial links.
-      if (entry.manualTrialDays && catalogUrl) buttons.push([{text:requestTrial,web_app:{url:catalogUrl+'?product='+key}}]);
+      if (entry.manualTrialDays && catalogUrl && !(key==='staffday-checkin'&&config.checkinTrialApi)) buttons.push([{text:requestTrial,web_app:{url:catalogUrl+'?product='+key}}]);
       if (catalogUrl && (source === 'share' || (config.stars && shop.starsQuote(key, now).amount))) {
         buttons.push([{ text: source === 'share' ? tr('មើលព័ត៌មានកម្មវិធី','View app details') : tr('មើលតម្លៃ និងទិញ', 'View price and buy'), web_app: { url: catalogUrl + '?product=' + key } }]);
       }
@@ -142,6 +144,7 @@ export function createBot(store, config, clock = Date.now) {
         const days = config.fleetdayTrialDays || 14;
         trial = '\n' + tr('សាកល្បងឥតគិតថ្លៃ ' + days + ' ថ្ងៃ — រង់ចាំ Owner អនុម័ត។', days + '-day free trial — owner approval required.');
       }
+      if(key==='staffday-checkin'&&config.checkinTrialApi&&!entry.developerId)trial='\n'+tr('សាកល្បង '+config.checkinTrialDays+' ថ្ងៃ — រង់ចាំ Owner អនុម័ត។',config.checkinTrialDays+'-day trial — owner approval required.');
       const promo = config.stars && shop.activePromo(key, now);
       if (promo) trial += '\n' + promo.regular + ' → ' + promo.stars + ' Stars · ' + formattedDate(promo.expires);
       return say(entry.name + '\n' + tr(entry.km, entry.en) + trial, buttons);
@@ -149,6 +152,7 @@ export function createBot(store, config, clock = Date.now) {
     const showLead = lead => {
       if (lead.product === 'luyvio') return showLuyvioLead(lead, { say, config, tr });
       if (lead.product === 'fleetday') return showFleetDayLead(lead, { say, config, tr });
+      if(lead.product==='staffday-checkin')return showCheckinLead(lead,{say,config,tr});
       const end = lead.stage === 'trial' && lead.trialEnd < now ? ' · ដល់ថ្ងៃផុតកំណត់' : '';
       const stage = preparingTrial(lead) ? 'កំពុងបើក Trial' :
         lead.trialHrConfirmed && lead.stage === 'ready' ? 'រង់ចាំអនុម័ត Trial' : STAGES[lead.stage];
@@ -169,6 +173,8 @@ export function createBot(store, config, clock = Date.now) {
     if (handleLuyvioCustomer({ store, config, saveLead, queueTelegram, user, profile, data, input, say, now, tr })) return;
     if (data === 'fd-trial' && !shop.isLive('fleetday')) return menu();
     if (handleFleetDayCustomer({ store, config, saveLead, queueTelegram, user, profile, data, input, say, now, tr })) return;
+    if(data==='sc-trial'&&(!shop.isLive('staffday-checkin')||shop.product('staffday-checkin')?.developerId))return menu();
+    if(handleCheckinCustomer({store,config,saveLead,queueTelegram,user,profile,data,input,say,now,tr}))return;
     if (/^\/start(?:\s|$)/.test(input)) {
       store.forget('drafts', user);
       const payload = input.split(/\s+/, 2)[1] || '';
@@ -320,6 +326,7 @@ export function createBot(store, config, clock = Date.now) {
     if (!allowed) return;
     if (approveLuyvio({ store, config, saveLead, user, data, say, now })) return;
     if (approveFleetDay({ store, config, saveLead, user, data, say, now })) return;
+    if(approveCheckin({store,config,saveLead,user,data,say,now}))return;
     const approval = /^approve-trial:(SD-\d+)$/.exec(data || '');
     if (approval) {
       if (!owner) return say('សកម្មភាពនេះសម្រាប់ Owner។');
@@ -396,6 +403,7 @@ export function createBot(store, config, clock = Date.now) {
       return say('បានដាក់សំណើសងប្រាក់ ' + order.id);
     }
     if (!['/claim', '/verify', '/trial', '/used', '/extend', '/pause', '/close', '/invoice', '/active'].includes(action)) return;
+    if(lead?.product==='staffday-checkin')return say('StaffDay Checkin · '+lead.id+'\nUse the approval buttons; manage active companies in StaffDay Checkin Owner.');
     if (lead?.product === 'fleetday') return say('FleetDay · '+lead.id+'\nUse the approval button in the sales group. Manage active companies in FleetDay Owner.');
     if (lead?.product === 'luyvio') {
       return say('Luyvio · ' + lead.id + '\nការបើក Trial ប្រើប៊ូតុងអនុម័ត។ ការបន្តប្រើ និងផ្អាកប្រើគ្រប់គ្រងនៅ Luyvio → Owner → Companies។');
@@ -569,6 +577,16 @@ export function createBot(store, config, clock = Date.now) {
        queueTelegram('fd-open:'+lead.id+':'+buyer,'sendMessage',{chat_id:buyer,text,reply_markup:{inline_keyboard:[[link(en?'Open FleetDay':'បើក FleetDay',config.fleetdayUrl)]]}},now);
       }
       dueMessage('fd-ready:'+lead.id,config.salesChat,'FleetDay · '+label(updated)+'\nTrial active · '+formattedDate(result.trialEnd),now);
+    },
+    recordCheckinTrial(lead,result){
+      const now=clock();
+      const updated=saveLead(lead,{stage:'trial',companyCode:result.companyCode,checkinCompanyId:result.companyId,trialStart:result.trialStart,trialEnd:result.trialEnd},lead.approvedBy,now);
+      for(const buyer of new Set([updated.buyer,updated.adminId])){
+       const en=languageFor(buyer)==='en';
+       const text='StaffDay Checkin · '+lead.id+' · '+lead.company+'\n'+(en?'Trial active — company created successfully.':'បានបង្កើតក្រុមហ៊ុន និងបើក Trial ជោគជ័យ។')+'\n'+(buyer===lead.adminId?(en?'Role: Company Admin':'តួនាទី៖ Company Admin'):(en?'Your nominated admin has access.':'Admin ដែលអ្នកបានជ្រើសមានសិទ្ធិប្រើប្រាស់។'))+'\n'+(en?'Trial starts: ':'ថ្ងៃចាប់ផ្តើម៖ ')+formattedDate(result.trialStart)+'\n'+(en?'Trial expires: ':'ថ្ងៃផុតកំណត់៖ ')+formattedDate(result.trialEnd);
+       queueTelegram('sc-open:'+lead.id+':'+buyer,'sendMessage',{chat_id:buyer,text,reply_markup:{inline_keyboard:[[link(en?'Open StaffDay Checkin':'បើក StaffDay Checkin',config.checkinUrl)]]}},now);
+      }
+      dueMessage('sc-ready:'+lead.id,config.salesChat,'StaffDay Checkin · '+label(updated)+'\nTrial active · '+formattedDate(result.trialEnd),now);
     },
     recordLuyvioTrial(lead, result) {
       const now = clock();
