@@ -117,3 +117,21 @@ test('StaffDay Checkin rejected requests do not provision, only owner may reject
  assert.equal(await runJob({...f,checkinTrial:async()=>{throw Error('must not provision');}},'staffday-checkin'),false);
  await f.drain();assert.ok(f.sent.some(s=>s.chat_id==='55'&&s.text.includes('Request declined')));
 });
+
+test('legacy manual trial remains unchanged and blocks a new automatic trial',t=>{
+ const f=fixture(t);
+ const prior={id:'legacy',product:'staffday-checkin',buyer:'55',normalized:'lotus checkin',status:'pending'};
+ f.store.save('shop_trials',prior,f.now());
+ f.request();
+ assert.equal(f.store.all('leads').length,0);
+ assert.deepEqual(f.store.get('shop_trials','legacy'),prior);
+ assert.equal(f.bot.shop.publicItem(f.bot.shop.product('staffday-checkin')).manualTrialDays,0);
+ assert.notEqual(f.bot.shop.product('staffday-checkin').manualTrialDays,0);
+});
+test('unpublished listing cannot approve stale request',t=>{
+ const f=fixture(t),lead=f.request();
+ f.click(55,'sc-self:'+lead.id);
+ f.store.save('shop_products',{...f.bot.shop.product('staffday-checkin'),status:'draft'},f.now());
+ f.click(90,'approve-sc:'+lead.id,true);
+ assert.equal(f.store.get('leads',lead.id).checkinRequestId,undefined);
+});

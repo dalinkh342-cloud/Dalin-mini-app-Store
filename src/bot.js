@@ -326,7 +326,7 @@ export function createBot(store, config, clock = Date.now) {
     if (!allowed) return;
     if (approveLuyvio({ store, config, saveLead, user, data, say, now })) return;
     if (approveFleetDay({ store, config, saveLead, user, data, say, now })) return;
-    if(approveCheckin({store,config,saveLead,user,data,say,now}))return;
+    if(approveCheckin({store,config,saveLead,user,data,say,now,productLive:shop.isLive('staffday-checkin')&&!shop.product('staffday-checkin')?.developerId}))return;
     const approval = /^approve-trial:(SD-\d+)$/.exec(data || '');
     if (approval) {
       if (!owner) return say('សកម្មភាពនេះសម្រាប់ Owner។');

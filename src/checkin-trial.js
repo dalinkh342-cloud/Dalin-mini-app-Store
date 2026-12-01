@@ -4,6 +4,7 @@ import { DAY, formattedDate } from './config.js';
 const button = (text, callback_data) => ({ text, callback_data });
 const pending = lead => lead?.product === 'staffday-checkin' && lead.stage === 'new' && !lead.adminConfirmed;
 const normalize = value => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+const existingTrial=(store,user)=>store.all('shop_trials').some(r=>r.product==='staffday-checkin'&&r.buyer===user)||store.all('shop_orders').some(r=>r.product==='staffday-checkin'&&r.buyer===user&&['paid','delivered'].includes(r.status));
 const choices = (id, tr) => [[button(tr('ខ្ញុំជា Admin', 'I am the admin'), 'sc-self:' + id),
   button(tr('Admin ជាមនុស្សផ្សេង', 'Another admin'), 'sc-other:' + id)]];
 
@@ -57,7 +58,7 @@ export function handleCheckinCustomer({ store, config, saveLead, queueTelegram, 
       say(tr('សំណើនេះបានផ្លាស់ប្ដូរ។ សូមចុច /start។', 'This request changed. Send /start.'));
       return true;
     }
-    if(store.all('shop_trials').some(r=>r.product==='staffday-checkin'&&r.buyer===user)){say(tr('អ្នកមានសំណើ Trial ពីមុន។ សូមទាក់ទងក្រុមលក់។','You have a previous trial request. Contact sales.'));return true;}
+    if(existingTrial(store,user)||store.all('shop_trials').some(r=>r.product==='staffday-checkin'&&r.normalized===normalize(draft.company))){say(tr('អ្នកមានសំណើ Trial ពីមុន។ សូមទាក់ទងក្រុមលក់។','You have a previous trial request. Contact sales.'));return true;}
     const duplicate = store.all('leads').find(lead => lead.product === 'staffday-checkin' &&
       lead.buyer === user && lead.stage !== 'closed');
     const lead = duplicate || saveLead({
@@ -77,8 +78,8 @@ export function handleCheckinCustomer({ store, config, saveLead, queueTelegram, 
     say(tr('តំណនេះផុតកំណត់ ឬសំណើបានផ្លាស់ប្ដូរ។ សូមទាក់ទងអ្នកស្នើ។', 'The invitation expired or the request changed. Contact the requester.'));
     return true;
   }
-  if (lead.adminInvite) store.forget('trial_invites', lead.adminInvite);
   if (choice?.[1] === 'sc-other') {
+    if(lead.adminInvite)store.forget('trial_invites',lead.adminInvite);
     const adminInvite = randomBytes(24).toString('base64url');
     store.setTrialInvite(adminInvite, { leadId: lead.id, expires: now + DAY }, now);
     saveLead(lead, { adminInvite }, user, now);
@@ -87,9 +88,10 @@ export function handleCheckinCustomer({ store, config, saveLead, queueTelegram, 
       '\nhttps://t.me/' + config.botUsername + '?start=scadmin_' + adminInvite);
     return true;
   }
-  if(config.owners.has(user)||store.all('shop_trials').some(r=>r.product==='staffday-checkin'&&r.buyer===user)||store.all('leads').some(row=>row.id!==lead.id&&row.product==='staffday-checkin'&&row.stage!=='closed'&&row.adminId===user)){
+  if(config.owners.has(user)||existingTrial(store,user)||store.all('leads').some(row=>row.id!==lead.id&&row.product==='staffday-checkin'&&row.stage!=='closed'&&row.adminId===user)){
     say(tr('គណនី Admin នេះមានសំណើរួច ឬជាម្ចាស់កម្មវិធី។','This admin already has a request or is a platform owner.'));return true;
   }
+  if(lead.adminInvite)store.forget('trial_invites',lead.adminInvite);
   const adminName = [profile.first_name, profile.last_name].filter(Boolean).join(' ')
     .replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 100) || 'Administrator';
   saveLead(lead, { stage: 'ready', adminId: user, hrId:user, adminName, adminConfirmed: true,
@@ -107,7 +109,7 @@ export function handleCheckinCustomer({ store, config, saveLead, queueTelegram, 
   return true;
 }
 
-export function approveCheckin({ store, config, saveLead, user, data, say, now }) {
+export function approveCheckin({ store, config, saveLead, user, data, say, now, productLive }) {
   const match = /^(approve|reject)-sc:(SC-\d+)$/.exec(data || '');
   if (!match) return false;
   if (!config.owners.has(user)) {
@@ -129,6 +131,7 @@ export function approveCheckin({ store, config, saveLead, user, data, say, now }
     if(lead.adminId!==lead.buyer)store.queue('telegram','sc-admin-rejected:'+lead.id,{method:'sendMessage',body:{chat_id:lead.adminId,text:'StaffDay Checkin · '+lead.id+'\nRequest declined / សំណើមិនត្រូវបានអនុម័ត។'}},now);
     say('បានបដិសេធ '+lead.id);return true;
   }
+  if(!productLive||existingTrial(store,lead.buyer)||existingTrial(store,lead.adminId)){say('Product unavailable or existing trial/order. Review manually before approval.');return true;}
   const requestId = randomBytes(16).toString('hex');
   saveLead(lead, { checkinRequestId: requestId, approvedBy: user, assigned: lead.assigned || user }, user, now);
   store.queue('staffday-checkin', 'staffday-checkin:trial:' + lead.id, { leadId: lead.id, requestId, trialDays: (config.checkinTrialDays||14) }, now);
